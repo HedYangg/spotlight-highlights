@@ -1,0 +1,12 @@
+/data/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+researcher-code.txt
+.env
+.env.*
+*.zip
+*.csv
+*.log
+node_modules/

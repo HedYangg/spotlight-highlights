@@ -1,0 +1,73 @@
+import { ratings, conditions, palette, colorAt, codes, roundSize } from './public/study.js';
+
+function mean(values){
+  return values.length?+(values.reduce((a,b)=>a+b,0)/values.length).toFixed(2):'';
+}
+function stats(rows){
+  const valid=rows.filter(t=>!t.interrupted);
+  const times=valid.map(t=>t.completion_ms).sort((a,b)=>a-b);
+  const n=times.length;
+  const median=n?(times[Math.floor((n-1)/2)]+times[Math.floor(n/2)])/2:'';
+  const irrelevant=rows.filter(t=>t.relevance==='irrelevant');
+  return {
+    trials:rows.length, valid_times:n, interrupted_count:rows.length-n,
+    first_click_accuracy_pct:mean(rows.map(t=>100*t.first_correct)),
+    distractor_first_pct:mean(irrelevant.map(t=>100*t.first_highlight)),
+    misclicks:rows.reduce((sum,t)=>sum+t.misclicks,0),
+    mean_first_ms:mean(valid.map(t=>t.first_ms)), mean_ms:mean(times), median_ms:median
+  };
+}
+function describe(condition){
+  const {strength,relevance}=conditions[condition];
+  const hue=palette[strength].hue;
+  return {condition,strength:strength==='base'?'none':strength,relevance,delta_deg:hue-palette.base.hue,
+    base_hue:palette.base.hue,highlight_hue:relevance==='none'?'':hue,lightness:0.68,chroma:0.115};
+}
+const row=slot=>Math.floor(slot/4)+1;
+const col=slot=>slot%4+1;
+export function report(sessions){
+  const trials=[],summaries=[],participants=[];
+  for(const s of sessions){
+    const base={study:s.version,participant:s.id,status:s.status,cohort:s.cohort,order:s.order,
+      sequence:s.plan.map(t=>t.condition).join(''),started_utc:s.started,finished_utc:s.finished};
+    participants.push({...base,count:s.answers.length,rated:Object.keys(s.feedback).length});
+    const rows=s.answers.map((a,index)=>{
+      const t=s.plan[index];
+      const {condition,target,slot,buttons,highlight}=t;
+      const shown=highlight!==null;
+      const [first,first_ms]=a.events[0];
+      return {...base,...describe(condition),trial:index+1,round:1+Math.floor(index/roundSize),
+        in_round:index%roundSize+1,target,row:row(slot),column:col(slot),
+        target_hue:palette[colorAt(t,slot)].hue,highlight_action:shown?buttons[highlight]:'',
+        highlight_row:shown?row(highlight):'',highlight_column:shown?col(highlight):'',
+        layout:buttons.join('|'),first_choice:buttons[first],first_correct:+(first===slot),
+        first_highlight:shown?+(first===highlight):'',first_ms,
+        completion_ms:a.events.at(-1)[1],misclicks:a.events.length-1,
+        clicks:a.events.map(([p,ms])=>buttons[p]+'@'+ms).join('|'),
+        interrupted:+a.interrupted,start_input:a.input,viewport_w:a.width,viewport_h:a.height,
+        start_distance_px:a.distance,answered_utc:a.at};
+    });
+    trials.push(...rows);
+    const baseline=stats(rows.filter(r=>r.condition==='A')).median_ms;
+    for(const condition of codes){
+      const summary={...base,...describe(condition),...stats(rows.filter(r=>r.condition===condition))};
+      summary.median_change_ms=baseline===''||summary.median_ms===''?'':summary.median_ms-baseline;
+      summary.rating_position=s.order.indexOf(condition)+1;
+      for(const key in ratings)summary[key]=s.feedback[condition]?.[key]??'';
+      summaries.push(summary);
+    }
+  }
+  const complete=trials.filter(t=>t.status==='complete');
+  const aggregate=codes.map(condition=>({
+    condition,...stats(complete.filter(t=>t.condition===condition)),
+    paired_change_ms:mean(summaries.filter(r=>r.status==='complete'&&r.condition===condition&&r.median_change_ms!=='')
+      .map(r=>r.median_change_ms))
+  }));
+  return {participants,trials,summaries,aggregate};
+}
+export function csv(rows){
+  if(!rows.length)return '';
+  const cell=value=>'"'+String(value).replaceAll('"','""')+'"';
+  return '\uFEFF'+[Object.keys(rows[0]),...rows.map(Object.values)]
+    .map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}

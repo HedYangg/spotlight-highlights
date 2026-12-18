@@ -1,0 +1,178 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildServer } from '../server.js';
+import { report } from '../results.js';
+import { orders, codes, actions, allocate, newSession, makePractice, example, colorAt } from '../public/study.js';
+
+const row=p=>Math.floor(p/4), col=p=>p%4;
+const separation=t=>Math.abs(row(t.slot)-row(t.highlight))*10+Math.abs(col(t.slot)-col(t.highlight));
+const offsets=p=>Math.abs(row(p)-1.5)*10+Math.abs(col(p)-1.5);
+function checkPositions(cells){
+  assert.equal(new Set(cells).size,8);
+  for(let k=0;k<4;k++){
+    assert.equal(cells.filter(c=>row(c)===k).length,2);
+    assert.equal(cells.filter(c=>col(c)===k).length,2);
+  }
+  assert.deepEqual(cells.map(offsets).sort((a,b)=>a-b),[5.5,5.5,6.5,6.5,15.5,15.5,16.5,16.5]);
+}
+function checkColor(t){
+  const colors=t.buttons.map((_,i)=>colorAt(t,i));
+  assert.equal(colors.filter(c=>c!=='base').length,t.condition==='A'?0:1);
+  if(t.condition==='A')assert.equal(t.highlight,null);
+  else{
+    assert.equal(colors[t.highlight],'BC'.includes(t.condition)?'low':'high');
+    assert.equal(t.slot===t.highlight,'BD'.includes(t.condition));
+  }
+}
+test('Five designs, balanced positions, mixed rounds and counterbalanced orders across 400 plans',()=>{
+  assert.equal(makePractice().length,5);
+  codes.forEach(c=>checkColor(example(c)));
+  for(let pass=0;pass<40;pass++){
+    const sessions=[];
+    for(let participant=0;participant<10;participant++){
+      const {order,template,cohort}=allocate(sessions);
+      const s=newSession('test',order,template,cohort);
+      sessions.push(s);
+      const plan=s.plan;
+      assert.equal(plan.length,40);
+      assert.equal(plan.slice(0,5).map(t=>t.condition).join(''),order);
+      for(let start=0;start<40;start+=5){
+        const set=plan.slice(start,start+5).map(t=>t.condition);
+        assert.ok(orders.includes(set.join('')));
+        assert.deepEqual(set.sort(),codes);
+      }
+      const group=c=>plan.filter(t=>t.condition===c);
+      for(const c of codes){
+        const g=group(c);
+        checkPositions(g.map(t=>t.slot));
+        assert.equal(new Set(g.map(t=>t.target)).size,8);
+        if(c!=='A')checkPositions(g.map(t=>t.highlight));
+      }
+      assert.deepEqual(group('C').map(separation).sort(),group('E').map(separation).sort());
+      for(const name of actions)assert.ok([2,3].includes(plan.filter(t=>t.target===name).length));
+      for(const [i,t] of plan.entries()){
+        assert.notEqual(t.target,plan[i-1]?.target);
+        assert.notEqual(t.slot,plan[i-1]?.slot);
+        assert.notEqual(t.condition,plan[i-1]?.condition);
+        assert.equal(t.buttons[t.slot],t.target);
+        assert.deepEqual([...t.buttons].sort(),[...actions].sort());
+        checkColor(t);
+      }
+    }
+    assert.equal(allocate(sessions).cohort,2);
+    for(let i=0;i<40;i++){
+      const column=sessions.map(s=>s.plan[i].condition);
+      for(const c of codes)assert.equal(column.filter(v=>v===c).length,2);
+      if(i%5===0){
+        const pairs=sessions.flatMap(s=>s.plan.slice(i,i+4).map((t,j)=>t.condition+s.plan[i+j+1].condition));
+        assert.equal(new Set(pairs).size,20);
+        for(const pair of pairs)assert.equal(pairs.filter(p=>p===pair).length,2);
+      }
+    }
+  }
+});
+async function run(t,db=':memory:'){
+  const server=buildServer(db,'test-only');
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const stop=()=>new Promise(resolve=>server.close(resolve));
+  t.after(()=>server.listening?stop():undefined);
+  async function post(path,data,status=200){
+    const res=await fetch('http://127.0.0.1:'+server.address().port+'/'+path,{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
+    });
+    assert.equal(res.status,status,path);
+    return res.headers.get('content-type').includes('json')?res.json():res.text();
+  }
+  return {post,stop};
+}
+const key='test-only';
+function answer(s,index){
+  const {slot,condition,highlight}=s.plan[index];
+  const ordinal=s.plan.slice(0,index).filter(t=>t.condition===condition).length;
+  const ms=ordinal===7?9000:{A:1000,B:900,C:1150,D:650,E:1400}[condition];
+  const events=[[slot,ms]];
+  if(ordinal===0)events.unshift([(slot+1)%16,200]);
+  if('CE'.includes(condition)&&ordinal<=1)events[0]=[highlight,200];
+  if('CE'.includes(condition)&&ordinal===1)events.push([slot,ms]);
+  return {type:'answer',index,events,input:'mouse',distance:200,width:1200,height:800,interrupted:ordinal===7};
+}
+test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and paired effects',async t=>{
+  const {post}=await run(t);
+  await post('results',{key:'wrong'},403);
+  await post('trials',{},403);
+  await post('summaries',{},403);
+  const tokens=Array.from({length:12},()=>randomUUID());
+  const sessions=await Promise.all(tokens.map(token=>post('start',{token,consent:true})));
+  assert.equal(sessions.filter(s=>s.cohort===1).length,10);
+  assert.equal(sessions.filter(s=>s.cohort===2).length,2);
+  const done=await Promise.all(sessions.map(async(s,i)=>{
+    const token=tokens[i];
+    let result;
+    for(let j=0;j<40;j++)result=await post('save',{token,action:answer(s,j)});
+    for(const condition of s.order){
+      const scores={difficulty:codes.indexOf(condition)+1,comfort:7,preference:null};
+      result=await post('save',{token,action:{type:'rate',condition,scores}});
+    }
+    return result;
+  }));
+  const {participants,aggregate}=await post('results',{key});
+  assert.equal(participants.length,12);
+  assert.ok(participants.every(p=>p.status==='complete'&&p.count===40&&p.rated===5));
+  for(const a of aggregate){
+    const irrelevant='CE'.includes(a.condition);
+    assert.equal(a.trials,96);
+    assert.equal(a.misclicks,irrelevant?24:12);
+    assert.equal(a.first_click_accuracy_pct,irrelevant?75:87.5);
+    assert.equal(a.distractor_first_pct,irrelevant?25:'');
+    assert.equal(a.mean_ms,a.median_ms);
+    assert.equal(a.interrupted_count,12);
+    assert.equal(a.paired_change_ms,{A:0,B:-100,C:150,D:-350,E:400}[a.condition]);
+  }
+  const trials=(await post('trials',{key})).trim().split('\r\n');
+  const summary=(await post('summaries',{key})).trim().split('\r\n');
+  assert.equal(trials.length,481);
+  assert.equal(summary.length,61);
+  assert.ok(!tokens.some(token=>trials.join('').includes(token)));
+  const result=report(done);
+  for(const r of result.summaries)assert.equal(r.difficulty,codes.indexOf(r.condition)+1);
+  for(const r of result.trials){
+    if(r.condition==='A')assert.equal(r.highlight_action,'');
+    else assert.equal(r.highlight_action===r.target,'BD'.includes(r.condition));
+    assert.equal(r.sequence[r.trial-1],r.condition);
+    assert.equal(r.delta_deg,{A:0,B:30,C:30,D:180,E:180}[r.condition]);
+  }
+});
+test('Restart, retries, invalid steps, partial data, withdrawal and reassignment',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'spotlight-test-'));
+  const db=join(dir,'test.sqlite');
+  const one=await run(t,db);
+  const token=randomUUID();
+  await one.post('start',{token},404);
+  const s=await one.post('start',{token,consent:true});
+  const other=await one.post('start',{token:randomUUID(),consent:true});
+  assert.deepEqual(await one.post('start',{token,consent:true}),s);
+  const action=answer(s,0);
+  await one.post('save',{token,action:{...action,events:action.events.slice(0,1)}},409);
+  const saved=await one.post('save',{token,action});
+  await one.stop();
+  const {post,stop}=await run(t,db);
+  assert.deepEqual(await post('resume',{token}),saved);
+  assert.deepEqual(await post('save',{token,action}),saved);
+  await post('save',{token,action:{...action,index:3}},409);
+  await post('save',{token,action:{type:'rate',condition:'A'}},409);
+  assert.equal((await post('results',{key})).aggregate[0].trials,0);
+  await post('save',{token,action:{type:'withdraw'}});
+  assert.equal((await post('results',{key})).participants.length,1);
+  assert.equal((await post('trials',{key})),'');
+  const next=await post('start',{token:randomUUID(),consent:true});
+  assert.equal(next.order,s.order);
+  assert.equal(next.template,other.template);
+  await stop();
+  rmSync(dir,{recursive:true});
+});
