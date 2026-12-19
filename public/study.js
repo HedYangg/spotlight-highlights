@@ -29,7 +29,7 @@ export const ratingScale = [1,2,3,4,5];
 export const ratings = {
   difficulty:'การหาปุ่มที่ระบุในโจทย์ยากแค่ไหน',
   comfort:'คุณมองหน้าจอรูปแบบนี้แล้วรู้สึกสบายตาแค่ไหน',
-  appeal:'คุณคิดว่าชุดสีนี้สวยงามแค่ไหน',
+  appeal:'โดยรวมแล้ว คุณคิดว่าหน้าจอนี้มีความสวยงามมากน้อยเพียงใด',
   distraction:'การใช้สีในรูปแบบนี้รบกวนสมาธิของคุณแค่ไหน'
 };
 // Match pairs approximately by label length. Each condition uses one item from every pair.

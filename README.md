@@ -63,7 +63,7 @@ Each of the five designs shows a fixed example with **Export** as the requested 
 | --- | --- |
 | difficulty | การหาปุ่มที่ระบุในโจทย์ยากแค่ไหน |
 | comfort | คุณมองหน้าจอรูปแบบนี้แล้วรู้สึกสบายตาแค่ไหน |
-| appeal | คุณคิดว่าชุดสีนี้สวยงามแค่ไหน |
+| appeal | โดยรวมแล้ว คุณคิดว่าหน้าจอนี้มีความสวยงามมากน้อยเพียงใด |
 | distraction | การใช้สีในรูปแบบนี้รบกวนสมาธิของคุณแค่ไหน |
 
 Higher scores indicate more of each attribute. Interpret difficulty and distraction separately from comfort and appeal. A blank score means the participant skipped the item or has yet to submit that page.
