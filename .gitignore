@@ -10,3 +10,7 @@ researcher-code.txt
 *.csv
 *.log
 node_modules/
+.vercel/
+.supabase/
+*.pem
+*.key

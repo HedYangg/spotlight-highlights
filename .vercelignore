@@ -1,0 +1,17 @@
+data/
+**/*.sqlite*
+**/*.db
+**/*.csv
+**/*.log
+**/*.zip
+**/researcher-code.txt
+**/remote-researcher-code.txt
+server.js
+.env*
+*.pem
+*.key
+tests/
+README.md
+Start Spotlight.cmd
+node_modules/
+.supabase/

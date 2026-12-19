@@ -21,6 +21,8 @@ function icon(name,size=20){
 }
 const button=(id,label,style='primary')=>`<button class="${style}" id="${id}">${label}</button>`;
 const bind=(id,fn)=>$('#'+id).onclick=fn;
+const online=!['127.0.0.1','localhost'].includes(location.hostname) || location.port==='3000';
+const collected=()=>session?.count??session?.answers.length??0;
 const tokenKey='spotlight.highlights.session', openKey='spotlight.highlights.exposed';
 const demo = location.hash === '#preview' || new URLSearchParams(location.search).has('preview');
 let practice, session, token = demo ? null : localStorage.getItem(tokenKey);
@@ -62,7 +64,8 @@ function clearSession(){
   localStorage.removeItem(openKey);
 }
 async function api(path,data,asText=false){
-  const response=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const url=online?'/api/study?route='+path:'/'+path;
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   if (!response.ok) {
     const err=new Error((await response.json()).error);
     err.status=response.status;
@@ -86,7 +89,8 @@ async function commit(action,after){
     }
   } catch(e) {
     busy=false;
-    popup('Couldn’t save your progress',`<p>${e.status?e.message:'Check that the local server is running. Your response is waiting to be saved.'}</p>${button('retry',e.status===409?'Reload':'Retry')}`);
+    popup('Couldn’t save your progress',`<p id="reason"></p>${button('retry',e.status===409?'Reload':'Retry')}`);
+    $('#reason').textContent=e.status?e.message:'Check your connection. Your response is waiting to be saved.';
     modal.oncancel=ev=>ev.preventDefault();
     bind('retry',()=>{modal.oncancel=null;modal.close();e.status===409?location.reload():commit(action,after)});
     return;
@@ -141,9 +145,10 @@ function welcome(){
         <div><i>${icon('pointer',22)}</i><h3>Choose the action</h3><p>Click the matching button as quickly and accurately as you can.</p></div>
       </div>
     </div>
+    ${online&&!demo?'<p class="remote-guide">For consistent results, use a laptop or desktop, keep this tab open and use the same mouse or trackpad throughout. Your browser stores a code to resume the study.</p>':''}
     <div class="consent">
       <label><input type="checkbox" id="agree"><span><b>${demo?'I’m ready to try the preview.':'I agree to participate in this study.'}</b>
-      <small>${demo?'No responses will be saved.':'Your clicks, timing, window size, input type and ratings are saved locally without your name. You can stop at any time.'}</small></span></label>
+      <small>${demo?'No responses will be saved.':online?'We send your button choices, timing, window size, input type and ratings to the study’s Supabase database under a participant code. You can stop at any time.':'Your clicks, timing, window size, input type and ratings are saved locally without your name. You can stop at any time.'}</small></span></label>
       ${button('practice','Start practice '+icon('arrow'))}
     </div>
   </section>${demo?'<div class="compare-link">'+button('compare',icon('grid',17)+' Compare the five conditions','link')+'</div>':''}`;
@@ -199,8 +204,8 @@ window.addEventListener('blur',flag);
 window.addEventListener('resize',flag);
 document.addEventListener('visibilitychange',flag);
 function trial(training=false) {
-  const n=training?practiceNumber:session.answers.length;
-  const t=training?practice[n]:session.plan[n];
+  const n=training?practiceNumber:collected();
+  const t=training?practice[n]:(session.task??session.plan[n]);
   const taskCount=training?practice.length:total;
   header(training?1:2);
   page.innerHTML=`<section class="work">
@@ -268,13 +273,13 @@ function trial(training=false) {
 function advance(){
   if(session.status==='complete')return finish();
   if(session.status==='withdrawn'){clearSession();return goHome()}
-  if(session.answers.length===total)return survey();
-  if(session.answers.length%roundSize===0)return interlude();
+  if(collected()===total)return survey();
+  if(collected()%roundSize===0)return interlude();
   trial();
 }
 function interlude(ready=false,resume=false){
   header(2);
-  const n=session?.answers.length||0;
+  const n=collected();
   const title=ready?'Practice complete':resume?'Welcome back':'Round '+n/roundSize+' complete';
   const desc=ready?'You’ll now do four rounds of ten tasks. Take a break between rounds whenever you need one.':
     resume?`You’ve completed ${n} of ${total} tasks. Continue from your last saved step.`:
@@ -293,8 +298,8 @@ function interlude(ready=false,resume=false){
 }
 function survey(){
   header(3);
-  const step=Object.keys(session.feedback).length;
-  const condition=session.order[step];
+  const step=session.rated??Object.keys(session.feedback).length;
+  const condition=session.rating??session.order[step];
   const sample=example(condition);
   page.innerHTML=`<section class="card survey">
     <div><small>Design ${step+1} of ${codes.length}</small><h1>Rate this design</h1>
@@ -319,7 +324,7 @@ function finish(){
   page.innerHTML=`<section class="card center end">
     <i>${icon('check',32)}</i>
     <h1>${demo?'Preview complete':'Thank you!'}</h1>
-    <p>${demo?'No preview data was saved.':'All 40 tasks and your feedback have been saved locally.'}</p>
+    <p>${demo?'No preview data was saved.':online?'All 40 tasks and your feedback have been saved to the study database.':'All 40 tasks and your feedback have been saved locally.'}</p>
     <div class="debrief"><h2>What we were studying</h2>
     <p>Sometimes a different color drew attention to the requested action. Sometimes it marked another action, and sometimes all icons looked alike in color. We varied how much the colors differed to see when a highlight helps you find the target and when it gets in the way. We waited to explain this so it wouldn’t influence your search strategy.</p></div>
     ${button('next','Return to welcome')}</section>`;
@@ -327,7 +332,7 @@ function finish(){
   bind('next',goHome);
 }
 function login(){
-  popup('Researcher access',`<form><p>Enter the code from <b>data/researcher-code.txt</b> on this computer.</p>
+  popup('Researcher access',`<form><p>${online?'Enter the private researcher code for this study.':'Enter the code from <b>data/researcher-code.txt</b> on this computer.'}</p>
     <input type="password" required aria-label="Researcher code" autocomplete="off" placeholder="Researcher code">
     <p role="alert"></p><div class="actions"><button type="button" id="close" class="secondary">Cancel</button>${button('open','Open dashboard')}</div></form>`);
   bind('close',()=>modal.close());
@@ -341,7 +346,7 @@ function login(){
       modal.innerHTML='';
       adminKey=key;
       dashboard(data);
-    } catch(e){$('dialog [role=alert]').textContent=e.status?e.message:'Check the local server.'}
+    } catch(e){$('dialog [role=alert]').textContent=e.status?e.message:'Check your connection.'}
   };
 }
 function dashboard({participants,aggregate}){
@@ -386,6 +391,16 @@ function dashboard({participants,aggregate}){
   }
 }
 async function boot(){
+  if(online&&!demo&&!token){
+    page.innerHTML='<section class="card center" role="status">Connecting to Spotlight…</section>';
+    try{
+      if(!(await api('ready',{})).ready)throw Error();
+    }catch{
+      page.innerHTML='<section class="card center" role="alert"><h1>Study unavailable</h1><p>We couldn’t connect to study storage. Please try again later.</p>'+button('reload','Retry')+'</section>';
+      bind('reload',()=>location.reload());
+      return;
+    }
+  }
   if(!token)return welcome();
   try{
     session=await api('resume',{token});
@@ -393,7 +408,7 @@ async function boot(){
     advance();
   }catch(e){
     if(e.status===404){clearSession();return welcome()}
-    page.innerHTML='<section class="card center"><p>Couldn’t load your session. Check that the server is running.</p>'+button('reload','Retry')+'</section>';
+    page.innerHTML='<section class="card center"><p>Couldn’t load your session. Check your connection and retry.</p>'+button('reload','Retry')+'</section>';
     bind('reload',()=>location.reload());
   }
 }

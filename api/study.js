@@ -1,0 +1,36 @@
+import pg from 'pg';
+import { createService } from '../lib/remote.js';
+
+function openPool(){
+  // Use the integration's pooled connection. No database keys in the client.
+  const url=new URL(process.env.POSTGRES_URL || process.env.DATABASE_URL);
+  if(!['postgres:','postgresql:'].includes(url.protocol))throw Error('Missing PostgreSQL connection.');
+  url.search='';
+  const pool=new pg.Pool({
+    connectionString:url.href,ssl:{rejectUnauthorized:true},
+    max:3,connectionTimeoutMillis:10000,idleTimeoutMillis:5000,allowExitOnIdle:true
+  });
+  pool.on('error',()=>console.warn('Database connection closed unexpectedly.'));
+  return pool;
+}
+const handle=createService(openPool,process.env.SPOTLIGHT_RESEARCHER_CODE?.trim());
+export default async function handler(req,res){
+  res.setHeader('Cache-Control','private, no-store');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  const reject=(status,error)=>res.status(status).json({error});
+  if(req.method!=='POST')return reject(405,'POST required.');
+  if(req.headers.origin && req.headers.origin!=='https://'+req.headers.host &&
+    !(process.env.VERCEL_ENV==='development' && req.headers.origin==='http://'+req.headers.host))
+    return reject(403,'Use the study website.');
+  if(req.headers['content-type']?.split(';')[0]!=='application/json')return reject(415,'JSON required.');
+  try{
+    if(!req.body||Buffer.byteLength(JSON.stringify(req.body))>65536)return reject(400,'Invalid request.');
+    const {status,body,type}=await handle(req.query.route,req.body);
+    if(type==='application/json')return res.status(status).json(body);
+    res.setHeader('Content-Type',type);
+    return res.status(status).send(body);
+  }catch(e){
+    console.error('Spotlight database request failed',String(e.code||'unavailable').slice(0,30));
+    return reject(503,'Study storage is temporarily unavailable. Please retry.');
+  }
+}

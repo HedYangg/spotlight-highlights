@@ -1,8 +1,21 @@
 # Spotlight Highlights | Action search study
 
-This version tests when an interface highlight helps someone find an action and when it draws them to the wrong one. It runs independently of the original Spotlight study on port 4174. The new version runs on port 4175 and keeps its own session database, access code and browser storage.
+This version tests when an interface highlight helps someone find an action and when it draws them to the wrong one. The hosted version uses Vercel and Supabase. The local version runs on port 4175 with a separate SQLite database and researcher code. Neither version imports data from the other.
 
-## Quick start
+## Remote study
+
+1. Deploy this repository as a Vercel project using the included `vercel.json`. The static client lives in `public/`. The Node function at `api/study.js` handles requests. Use the production domain consistently so participants can resume in the same browser.
+2. Connect a dedicated Supabase project to **Production** using the [Vercel Marketplace integration](https://supabase.com/docs/guides/integrations/vercel-marketplace). Choose Singapore for proximity to the function if suitable for your study. Supply the pooled PostgreSQL connection as `POSTGRES_URL` or `DATABASE_URL`. The database owner must be able to create the private `spotlight` schema. Leave it out of the exposed Data API schemas.
+3. Set a sensitive Production environment variable named `SPOTLIGHT_RESEARCHER_CODE` to a unique random value of at least 24 characters. Keep a private copy in a password manager. Keep credentials out of source control and browser code. Redeploy after changing environment variables.
+4. Open the production root in a signed-out browser. The welcome screen requires a working storage connection. The first check initializes `spotlight.sessions` with row-level security and consumes no assignment. Verify **Researcher** opens with your hosted code and check the initial session counts. Use **Exit dashboard** when finished.
+5. To try the study without saving anything, append `/?preview` to the domain. For a measured pilot, use a separate database. Before recruitment, confirm your consent wording, research contact, data retention, and storage region with your course supervisor.
+6. Share only the plain production URL with participants. Ask them to complete the study once in a single tab on a laptop or desktop using the same mouse or trackpad throughout. The link is open to anyone who receives it. The app does not verify identity or prevent repeat participation across browsers.
+
+The browser measures each search before the network save. Practice is unsaved. **Begin study** reserves an assignment. Each completed search and rating page is saved server-side. If a save fails, keep the tab open and use **Retry**. Returning to the same address and browser resumes from the last saved step. **End session → Withdraw** clears responses and releases the assignment. Previously exported files and backups are separate copies.
+
+Use **Researcher** for the dashboard, **Trials CSV** and **Summary CSV**. Keep exports private. Use `npm ci` followed by `npm test` for local SQLite and embedded PostgreSQL tests. The tests need no cloud credentials.
+
+## Local study
 
 1. Extract the ZIP if needed. On Windows, double-click **Start Spotlight.cmd**. Alternatively, from this directory run `node server.js` with Node.js 22.14 or newer. No dependency installation or internet connection is required. Node 22 may print an experimental SQLite notice. Keep the server open during the study.
 2. Use [Preview](http://127.0.0.1:4175/?preview) to try the flow without saving responses or consuming an assignment. Select **Compare the five conditions** below the consent section to switch among the five designs for one fixed task. Keep this comparison away from participants. Refreshing Preview starts it over.

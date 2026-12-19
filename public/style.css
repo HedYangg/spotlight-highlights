@@ -262,3 +262,4 @@ progress::-moz-progress-bar{background:var(--blue)}
   .board h1{font-size:20px}
   .tile i{height:30px;width:30px}
 }
+.remote-guide{margin:0 var(--pad) 19px;color:var(--text);font-size:14px}
