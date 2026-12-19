@@ -1,5 +1,5 @@
-// One version of the experiment per database. Angles are in OKLCH.
-export const version='highlight-v2';
+// Session version identifies the questionnaire used. Angles are in OKLCH.
+export const version='highlight-v3';
 export const palette={
   base:{hue:25,hex:'#d67b74'},
   low:{hue:55,hex:'#ce844f'},
@@ -25,10 +25,12 @@ export function colorAt(t,index){
   return index===t.highlight ? conditions[t.condition].strength : 'base';
 }
 
+export const ratingScale = [1,2,3,4,5];
 export const ratings = {
-  difficulty:'How difficult was it to find the right action?',
+  difficulty:'How difficult was it to find the requested action?',
   comfort:'How comfortable was this layout to look at?',
-  preference:'How much did you like this design?'
+  appeal:'How visually attractive did you find this color scheme?',
+  distraction:'How distracting did you find the use of color in this layout?'
 };
 // Match pairs approximately by label length. Each condition uses one item from every pair.
 const pairs = [['Edit','Move'],['Copy','Save'],['Print','Share'],['Paste','Email'],
@@ -149,7 +151,7 @@ export function record(s,action){
   const scores={};
   for(const key in ratings){
     const value=action.scores?.[key];
-    if(![1,2,3,4,5,6,7,null].includes(value))throw Error('Invalid rating');
+    if(value!==null && !ratingScale.includes(value))throw Error('Invalid rating');
     scores[key]=value;
   }
   s.feedback[action.condition]=scores;

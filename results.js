@@ -1,4 +1,4 @@
-import { ratings, conditions, palette, colorAt, codes, roundSize } from './public/study.js';
+import { ratings, ratingScale, conditions, palette, colorAt, codes, roundSize } from './public/study.js';
 
 function mean(values){
   return values.length?+(values.reduce((a,b)=>a+b,0)/values.length).toFixed(2):'';
@@ -27,10 +27,13 @@ const row=slot=>Math.floor(slot/4)+1;
 const col=slot=>slot%4+1;
 export function report(sessions){
   const trials=[],summaries=[],participants=[];
+  // Keep historical preference scores distinct from the new appeal question.
+  const hasLegacy=sessions.some(s=>s.version==='highlight-v2');
   for(const s of sessions){
+    const rating_max=s.version==='highlight-v2'?7:ratingScale.at(-1);
     const base={study:s.version,participant:s.id,status:s.status,cohort:s.cohort,order:s.order,
       sequence:s.plan.map(t=>t.condition).join(''),started_utc:s.started,finished_utc:s.finished};
-    participants.push({...base,count:s.answers.length,rated:Object.keys(s.feedback).length});
+    participants.push({...base,count:s.answers.length,rated:Object.keys(s.feedback).length,rating_max});
     const rows=s.answers.map((a,index)=>{
       const t=s.plan[index];
       const {condition,target,slot,buttons,highlight}=t;
@@ -53,7 +56,9 @@ export function report(sessions){
       const summary={...base,...describe(condition),...stats(rows.filter(r=>r.condition===condition))};
       summary.median_change_ms=baseline===''||summary.median_ms===''?'':summary.median_ms-baseline;
       summary.rating_position=s.order.indexOf(condition)+1;
+      summary.rating_max=rating_max;
       for(const key in ratings)summary[key]=s.feedback[condition]?.[key]??'';
+      if(hasLegacy)summary.preference=s.feedback[condition]?.preference??'';
       summaries.push(summary);
     }
   }

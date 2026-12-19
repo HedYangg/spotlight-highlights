@@ -1,4 +1,4 @@
-import {orders, conditions, ratings, makePractice, palette, codes, total, roundSize, example, colorAt, newSession, record} from './study.js';
+import {orders, conditions, ratings, ratingScale, makePractice, palette, codes, total, roundSize, example, colorAt, newSession, record} from './study.js';
 
 const $ = selector => document.querySelector(selector);
 const page = $('main'), modal = $('dialog');
@@ -305,9 +305,9 @@ function survey(){
     <div><small>Design ${step+1} of ${codes.length}</small><h1>Rate this design</h1>
     <p>Imagine finding <b>Export</b> in this example.</p>
     <div class="tiles sample">${grid(sample,true)}</div></div>
-    <form><p>Rate the example shown here. You can leave any question blank.</p>
+    <form><p>Rate this example from 1 to ${ratingScale.at(-1)}. You can skip any question.</p>
     ${Object.entries(ratings).map(([key,text])=>`<fieldset><legend>${text}</legend><div class="scale">
-      ${[1,2,3,4,5,6,7].map(i=>`<label><input type="radio" value="${i}" name="${key}"><span>${i}</span></label>`).join('')}
+      ${ratingScale.map(i=>`<label><input type="radio" value="${i}" name="${key}" aria-label="${i}${i===1?', Not at all':i===ratingScale.at(-1)?', Very much':''}"><span>${i}</span></label>`).join('')}
     </div><div class="spread endpoints"><span>Not at all</span><span>Very much</span></div></fieldset>`).join('')}
     <div class="actions">${button('rate',step===codes.length-1?'Finish study':'Next design '+icon('arrow'))}</div>
     </form></section>`;
@@ -367,8 +367,8 @@ function dashboard({participants,aggregate}){
     <div class="sequences">${orders.map(o=>`<div><b>${[...o].join(' ')}</b> ${complete.filter(p=>p.order===o).length} / ${participants.filter(p=>p.order===o).length}</div>`).join('')}</div></div>
     <div class="card"><div class="spread"><h2>Sessions</h2><div class="actions">${button('trials',icon('download')+'Trials CSV','secondary')}${button('summaries',icon('download')+'Summary CSV','secondary')}</div></div>
       <p>Exports include incomplete sessions. Filter by status before analysis.</p>
-      ${participants.length?`<div class="scroll"><table><thead><tr><th>ID</th><th>Started (local)</th><th>First five</th><th>Tasks</th><th>Surveys</th><th>Status</th></tr></thead><tbody>
-      ${participants.slice().reverse().map(p=>`<tr><td>${p.participant}</td><td>${new Date(p.started_utc).toLocaleString()}</td><td>${p.order}</td><td>${p.count}/${total}</td><td>${p.rated}/${codes.length}</td><td>${p.status}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No sessions yet. Preview the study to try it without collecting data.</div>'}
+      ${participants.length?`<div class="scroll"><table><thead><tr><th>ID</th><th>Started (local)</th><th>First five</th><th>Tasks</th><th>Surveys</th><th>Scale</th><th>Status</th></tr></thead><tbody>
+      ${participants.slice().reverse().map(p=>`<tr><td>${p.participant}</td><td>${new Date(p.started_utc).toLocaleString()}</td><td>${p.order}</td><td>${p.count}/${total}</td><td>${p.rated}/${codes.length}</td><td>1–${p.rating_max}</td><td>${p.status}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No sessions yet. Preview the study to try it without collecting data.</div>'}
     </div><p role="alert"></p>
   </section>`;
   bind('demo',()=>location.assign('/?preview'));

@@ -53,13 +53,26 @@ A group of ten completed assignments provides full position balance. This is a p
 
 Each condition contains eight different target actions selected from eight approximately length-matched pairs. Each of the sixteen actions is a target two or three times overall. Positions are randomized under constraints. Each condition has two targets per row and per column, with equal counts in each combination of near and far horizontal and vertical offsets from the center. The low and high irrelevant conditions use reflected sets of target/distractor locations, preserving the distribution of distances between them. Non-target labels are shuffled. Layouts are saved on session creation.
 
+## Post-study questionnaire
+
+Each of the five designs shows a fixed example with **Export** as the requested action. Participants can answer four optional questions per design, for up to 20 ratings. Each question uses 1 (Not at all) through 5 (Very much).
+
+| Summary CSV field | Question |
+| --- | --- |
+| difficulty | How difficult was it to find the requested action? |
+| comfort | How comfortable was this layout to look at? |
+| appeal | How visually attractive did you find this color scheme? |
+| distraction | How distracting did you find the use of color in this layout? |
+
+Higher scores indicate more of each attribute. Interpret difficulty and distraction separately from comfort and appeal. A blank score means the participant skipped the item or has yet to submit that page.
+
 ## CSV guide
 
 Both files contain partial and completed sessions. Filter by **status = complete** for a complete-session analysis. Incomplete survey responses produce blank scores. Use **participant** to link repeated observations. Twelve participants yield 480 trial rows and 60 summary rows, with 12 independent participants.
 
 ### Trials CSV
 
-One row per completed task. **study** is highlight-v2. **cohort** identifies the schedule group, **order** the first five conditions, and **sequence** the entire 40-letter plan. **trial**, **round**, **in_round**, **row** and **column** are one-based. **layout** lists actions left to right, top to bottom.
+One row per completed task. **study** is highlight-v3 for the five-point questionnaire. **cohort** identifies the schedule group, **order** the first five conditions, and **sequence** the entire 40-letter plan. **trial**, **round**, **in_round**, **row** and **column** are one-based. **layout** lists actions left to right, top to bottom.
 
 - **condition**, **strength**, **relevance** and **delta_deg** identify the design. **target** names the requested action. **highlight_action**, **highlight_row**, **highlight_column**, **highlight_hue** and **first_highlight** are blank for A.
 - **first_ms** measures time to the first action-button click. **completion_ms** measures time to the correct click, including corrections. Timers use the browser performance clock from the frame that reveals the grid, rounded to milliseconds. Prompt reading, server saves and breaks are excluded.
@@ -69,7 +82,9 @@ One row per completed task. **study** is highlight-v2. **cohort** identifies the
 
 ### Summary CSV
 
-One row per participant per condition. **mean_ms** and **median_ms** summarize completion times. **mean_first_ms** summarizes first clicks. **median_change_ms** is that participant’s condition median minus their baseline median. Negative values mean faster than baseline. Missing timing data produce blanks. **first_click_accuracy_pct** is based on first choices. **distractor_first_pct** applies only to C and E and uses all answered trials of the given condition. **difficulty**, **comfort** and **preference** use optional 1–7 ratings for a fixed example. Higher scores mean more of the named attribute.
+One row per participant per condition. **mean_ms** and **median_ms** summarize completion times. **mean_first_ms** summarizes first clicks. **median_change_ms** is that participant’s condition median minus their baseline median. Negative values mean faster than baseline. Missing timing data produce blanks. **first_click_accuracy_pct** is based on first choices. **distractor_first_pct** applies only to C and E and uses all answered trials of the given condition.
+
+Filter by **study** and **rating_max** before analyzing questionnaire responses. New sessions use highlight-v3 and a maximum of 5. Exports containing older highlight-v2 sessions retain their original 1–7 values and a separate **preference** column. These older sessions have no appeal or distraction scores.
 
 The dashboard pools completed trials for accuracy and timing. Its baseline-change column averages participant-specific median differences wherever both medians are available. For the 2 × 2 comparison, use B, C, D and E. Keep A as the additional reference. For example, compare each participant’s E minus C time change with D minus B to measure whether stronger highlights have different effects when they point to the wrong versus right action. Review first-click accuracy alongside speed.
 

@@ -51,10 +51,17 @@ test('PostgreSQL schema, 40 tasks, retries, feedback, protected export and withd
     }
   }
   const ratings=new Set();
+  const scores={difficulty:2,comfort:5,appeal:4,distraction:1};
+  for(const invalid of [0,6,7,1.5,'4']){
+    const action={type:'rate',condition:response.body.rating,scores:{...scores,appeal:invalid}};
+    assert.equal((await api('save',{token,action})).status,409);
+  }
+  assert.equal((await api('resume',{token})).body.rated,0);
   for(let i=0;i<5;i++){
     const condition=response.body.rating;
     ratings.add(condition);
-    response=await api('save',{token,action:{type:'rate',condition,scores:{comfort:6,difficulty:2,preference:null}}});
+    response=await api('save',{token,action:{type:'rate',condition,scores}});
+    assert.equal(response.body.rated,i+1);
   }
   assert.equal(ratings.size,5);
   assert.equal(response.body.status,'complete');
@@ -69,6 +76,11 @@ test('PostgreSQL schema, 40 tasks, retries, feedback, protected export and withd
   for(const [name,n] of [['trials',40],['summaries',5]]){
     const data=(await api(name,{key})).body;
     assert.equal(data.trim().split('\r\n').length,n+1);
+    if(name==='summaries'){
+      const [header,...rows]=data.trim().split('\r\n');
+      assert.ok(header.endsWith('"rating_max","difficulty","comfort","appeal","distraction"'));
+      assert.ok(rows.every(row=>row.endsWith(',"5","2","5","4","1"')));
+    }
     assert.ok(!data.includes(key)&&!data.includes(token));
   }
 });

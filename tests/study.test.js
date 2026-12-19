@@ -116,7 +116,7 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
     let result;
     for(let j=0;j<40;j++)result=await post('save',{token,action:answer(s,j)});
     for(const condition of s.order){
-      const scores={difficulty:codes.indexOf(condition)+1,comfort:7,preference:null};
+      const scores={difficulty:codes.indexOf(condition)+1,comfort:5,appeal:3,distraction:null};
       result=await post('save',{token,action:{type:'rate',condition,scores}});
     }
     return result;
@@ -140,13 +140,27 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
   assert.equal(summary.length,61);
   assert.ok(!tokens.some(token=>trials.join('').includes(token)));
   const result=report(done);
-  for(const r of result.summaries)assert.equal(r.difficulty,codes.indexOf(r.condition)+1);
+  for(const r of result.summaries){
+    assert.equal(r.study,'highlight-v3');
+    assert.equal(r.difficulty,codes.indexOf(r.condition)+1);
+    assert.deepEqual([r.rating_max,r.comfort,r.appeal,r.distraction],[5,5,3,'']);
+  }
   for(const r of result.trials){
     if(r.condition==='A')assert.equal(r.highlight_action,'');
     else assert.equal(r.highlight_action===r.target,'BD'.includes(r.condition));
     assert.equal(r.sequence[r.trial-1],r.condition);
     assert.equal(r.delta_deg,{A:0,B:30,C:30,D:180,E:180}[r.condition]);
   }
+});
+test('Legacy 7-point preferences stay separate from 5-point appeal ratings',()=>{
+  const current=newSession('H002',orders[0]);
+  current.feedback.A={difficulty:2,comfort:3,appeal:5,distraction:1};
+  const legacy={...current,id:'H001',version:'highlight-v2',feedback:{A:{difficulty:6,comfort:7,preference:4}}};
+  const {participants,summaries}=report([current,legacy]);
+  assert.deepEqual(participants.map(s=>s.rating_max),[5,7]);
+  const rows=summaries.filter(s=>s.condition==='A');
+  assert.deepEqual(rows.map(s=>[s.rating_max,s.difficulty,s.comfort,s.appeal,s.distraction,s.preference]),
+    [[5,2,3,5,1,''],[7,6,7,'','',4]]);
 });
 test('Restart, retries, invalid steps, partial data, withdrawal and reassignment',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'spotlight-test-'));
