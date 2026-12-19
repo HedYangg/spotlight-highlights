@@ -75,6 +75,14 @@ test('PostgreSQL schema, 40 tasks, retries, feedback, protected export and withd
   assert.equal((await api('results',{key})).body.participants.length,1);
   for(const [name,n] of [['trials',40],['summaries',5]]){
     const data=(await api(name,{key})).body;
+    const thai=(await api(name,{key,language:'th'})).body;
+    const [titles,...records]=thai.trim().split('\r\n');
+    assert.equal(records.length,n);
+    assert.ok(titles.includes('"รหัสผู้เข้าร่วม"'));
+    assert.doesNotMatch(titles,/"[a-z_]+"/);
+    assert.ok(records.every(row=>row.includes('"ทำครบแล้ว"')));
+    if(name==='summaries')assert.ok(titles.endsWith('"ความยาก","ความสบายตา","ความสวยงาม","การรบกวนสมาธิ"'));
+    if(name==='trials')assert.match(records[0],/"[A-Za-z]+\|[A-Za-z]+\|/);
     assert.equal(data.trim().split('\r\n').length,n+1);
     if(name==='summaries'){
       const [header,...rows]=data.trim().split('\r\n');

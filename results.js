@@ -70,9 +70,39 @@ export function report(sessions){
   }));
   return {participants,trials,summaries,aggregate};
 }
-export function csv(rows){
+// Localize at export time only. Preserve action names, condition codes and raw measurements.
+const thaiHeaders={
+  study:'รุ่นการทดลอง',participant:'รหัสผู้เข้าร่วม',status:'สถานะ',cohort:'กลุ่ม',order:'ลำดับ 5 ข้อแรก',
+  sequence:'ลำดับทั้งหมด',started_utc:'เวลาเริ่ม (UTC)',finished_utc:'เวลาสิ้นสุด (UTC)',
+  condition:'รูปแบบ',strength:'ระดับความต่างของสี',relevance:'ปุ่มที่เน้น',delta_deg:'ความต่างของเฉดสี (องศา)',
+  base_hue:'เฉดสีพื้นฐาน',highlight_hue:'เฉดสีที่ใช้เน้น',lightness:'ความสว่าง',chroma:'ความสดของสี',
+  trial:'ข้อที่',round:'รอบที่',in_round:'ข้อที่ในรอบ',target:'ปุ่มเป้าหมาย',row:'แถว',column:'คอลัมน์',
+  target_hue:'เฉดสีของปุ่มเป้าหมาย',highlight_action:'ชื่อปุ่มที่เน้น',highlight_row:'แถวของปุ่มที่เน้น',
+  highlight_column:'คอลัมน์ของปุ่มที่เน้น',layout:'ตำแหน่งปุ่มตามลำดับ',first_choice:'ปุ่มที่คลิกครั้งแรก',
+  first_correct:'คลิกแรกถูก',first_highlight:'คลิกปุ่มที่เน้นเป็นปุ่มแรก',first_ms:'เวลาถึงคลิกแรก (มิลลิวินาที)',
+  completion_ms:'เวลาจนเลือกถูก (มิลลิวินาที)',misclicks:'จำนวนครั้งที่คลิกผิด',clicks:'ลำดับการคลิกและเวลา',
+  interrupted:'มีการขัดจังหวะ',start_input:'วิธีเริ่มข้อ',viewport_w:'ความกว้างหน้าต่าง (พิกเซล)',
+  viewport_h:'ความสูงหน้าต่าง (พิกเซล)',start_distance_px:'ระยะเริ่มต้นถึงเป้าหมาย (พิกเซล)',answered_utc:'เวลาตอบ (UTC)',
+  trials:'จำนวนข้อ',valid_times:'จำนวนข้อที่ใช้คำนวณเวลา',interrupted_count:'จำนวนข้อที่ถูกขัดจังหวะ',
+  first_click_accuracy_pct:'คลิกแรกถูก (%)',distractor_first_pct:'คลิกปุ่มลวงก่อน (%)',
+  mean_first_ms:'เวลาเฉลี่ยถึงคลิกแรก (มิลลิวินาที)',mean_ms:'เวลาเฉลี่ย (มิลลิวินาที)',
+  median_ms:'เวลามัธยฐาน (มิลลิวินาที)',median_change_ms:'ผลต่างของมัธยฐานจากรูปแบบ A (มิลลิวินาที)',
+  rating_position:'ลำดับแบบประเมิน',rating_max:'คะแนนเต็ม',difficulty:'ความยาก',comfort:'ความสบายตา',
+  appeal:'ความสวยงาม',distraction:'การรบกวนสมาธิ',preference:'ความชอบ'
+};
+const thaiValues={
+  status:{active:'อยู่ระหว่างทำ',complete:'ทำครบแล้ว'},
+  strength:{none:'ไม่มี',low:'น้อย',high:'มาก'},
+  relevance:{none:'ไม่มี',relevant:'ปุ่มเป้าหมาย',irrelevant:'ปุ่มอื่น'},
+  start_input:{mouse:'เมาส์',touch:'สัมผัส',pen:'ปากกา',keyboard:'แป้นพิมพ์',other:'อื่น ๆ'}
+};
+export function csv(rows,language='en'){
   if(!rows.length)return '';
   const cell=value=>'"'+String(value).replaceAll('"','""')+'"';
-  return '\uFEFF'+[Object.keys(rows[0]),...rows.map(Object.values)]
+  const keys=Object.keys(rows[0]);
+  const th=language==='th';
+  const headers=th?keys.map(k=>thaiHeaders[k]??k):keys;
+  const values=rows.map(row=>keys.map(k=>th?(thaiValues[k]?.[row[k]]??row[k]):row[k]));
+  return '\uFEFF'+[headers,...values]
     .map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }

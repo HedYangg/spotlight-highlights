@@ -6,11 +6,11 @@ export const palette={
   high:{hue:205,hex:'#09acba'}
 };
 export const conditions={
-  A:{label:'No highlight',strength:'base',relevance:'none'},
-  B:{label:'Low · relevant',strength:'low',relevance:'relevant'},
-  C:{label:'Low · irrelevant',strength:'low',relevance:'irrelevant'},
-  D:{label:'High · relevant',strength:'high',relevance:'relevant'},
-  E:{label:'High · irrelevant',strength:'high',relevance:'irrelevant'}
+  A:{label:'ไม่เน้นสี',strength:'base',relevance:'none'},
+  B:{label:'สีต่างน้อย · เน้นปุ่มเป้าหมาย',strength:'low',relevance:'relevant'},
+  C:{label:'สีต่างน้อย · เน้นปุ่มอื่น',strength:'low',relevance:'irrelevant'},
+  D:{label:'สีต่างมาก · เน้นปุ่มเป้าหมาย',strength:'high',relevance:'relevant'},
+  E:{label:'สีต่างมาก · เน้นปุ่มอื่น',strength:'high',relevance:'irrelevant'}
 };
 export const codes=Object.keys(conditions);
 export const perCondition=8, total=codes.length*perCondition, roundSize=10;
@@ -27,10 +27,10 @@ export function colorAt(t,index){
 
 export const ratingScale = [1,2,3,4,5];
 export const ratings = {
-  difficulty:'How difficult was it to find the requested action?',
-  comfort:'How comfortable was this layout to look at?',
-  appeal:'How visually attractive did you find this color scheme?',
-  distraction:'How distracting did you find the use of color in this layout?'
+  difficulty:'การหาปุ่มที่ระบุในโจทย์ยากแค่ไหน',
+  comfort:'คุณมองหน้าจอรูปแบบนี้แล้วรู้สึกสบายตาแค่ไหน',
+  appeal:'คุณคิดว่าชุดสีนี้สวยงามแค่ไหน',
+  distraction:'การใช้สีในรูปแบบนี้รบกวนสมาธิของคุณแค่ไหน'
 };
 // Match pairs approximately by label length. Each condition uses one item from every pair.
 const pairs = [['Edit','Move'],['Copy','Save'],['Print','Share'],['Paste','Email'],

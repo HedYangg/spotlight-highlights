@@ -29,11 +29,11 @@ let practice, session, token = demo ? null : localStorage.getItem(tokenKey);
 let live=null, busy=false, adminKey='', practiceNumber=0;
 const goHome=()=>location.replace('/');
 function header(step) {
-  const steps=['Welcome','Practice','Search','Feedback'];
+  const steps=['คำแนะนำ','ฝึกทำ','ค้นหา','ประเมิน'];
   $('header').innerHTML=`<div class="top">
     <div class="brand"><img src="/logo.svg" width="35" alt="">Spotlight</div>
-    ${step<0?'<b>Research dashboard</b>':`<ol>${steps.map((label,i)=>`<li class="${i===step?'current':i<step?'done':''}" ${i===step?'aria-current="step"':''}><i>${i<step?icon('check',15):i+1}</i><span>${label}</span></li>`).join('')}</ol>`}
-    ${step<0?button('exit','Exit dashboard','link'):step===0&&!demo?button('admin',icon('lock',16)+'Researcher','link'):step===4?'':button('stop',demo?'Exit preview':'End session','link')}
+    ${step<0?'<b>ผลการทดลอง</b>':`<ol>${steps.map((label,i)=>`<li class="${i===step?'current':i<step?'done':''}" ${i===step?'aria-current="step"':''}><i>${i<step?icon('check',15):i+1}</i><span>${label}</span></li>`).join('')}</ol>`}
+    ${step<0?button('exit','ออกจากหน้าผล','link'):step===0&&!demo?button('admin',icon('lock',16)+'สำหรับผู้วิจัย','link'):step===4?'':button('stop',demo?'ออกจากตัวอย่าง':'ยุติการทดลอง','link')}
   </div>`;
   if($('#admin'))bind('admin',login);
   if($('#exit'))bind('exit',()=>{adminKey='';welcome()});
@@ -49,8 +49,8 @@ function stop() {
   if (busy) return;
   if (demo) return goHome();
   if(live)live.interrupted=true;
-  popup('End this session?',`<p>You can return to the study or withdraw. Withdrawing removes your responses from the study database.</p>
-    <div class="actions">${button('stay','Continue','secondary')}${button('withdraw','Withdraw','red')}</div>`);
+  popup('ต้องการยุติการทดลองหรือไม่',`<p>คุณสามารถทำต่อหรือถอนตัวได้ หากถอนตัว ระบบจะลบคำตอบของคุณออกจากฐานข้อมูลการวิจัย</p>
+    <div class="actions">${button('stay','ทำต่อ','secondary')}${button('withdraw','ถอนตัว','red')}</div>`);
   bind('stay',()=>modal.close());
   bind('withdraw',()=>{
     modal.close();
@@ -89,8 +89,8 @@ async function commit(action,after){
     }
   } catch(e) {
     busy=false;
-    popup('Couldn’t save your progress',`<p id="reason"></p>${button('retry',e.status===409?'Reload':'Retry')}`);
-    $('#reason').textContent=e.status?e.message:'Check your connection. Your response is waiting to be saved.';
+    popup('บันทึกข้อมูลไม่สำเร็จ',`<p id="reason"></p>${button('retry',e.status===409?'โหลดหน้าใหม่':'ลองอีกครั้ง')}`);
+    $('#reason').textContent=e.status?e.message:'โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต ระบบยังไม่ได้บันทึกคำตอบของคุณ';
     modal.oncancel=ev=>ev.preventDefault();
     bind('retry',()=>{modal.oncancel=null;modal.close();e.status===409?location.reload():commit(action,after)});
     return;
@@ -131,32 +131,32 @@ function welcome(){
   page.innerHTML=`<section class="card welcome">
     <div class="hero">
       <div class="intro">
-        <h1>Action search study</h1>
-        <p>How quickly can you find an action in a grid of buttons? Try a few practice tasks before the study begins.</p>
-        <div class="facts"><span>${icon('clock')}5–10 min</span><span>${icon('stack')}4 rounds</span><span>${icon('grid')}${total} tasks</span></div>
+        <h1>การทดลองค้นหาปุ่ม</h1>
+        <p>คุณหาปุ่มที่กำหนดในตารางได้เร็วแค่ไหน ลองฝึก 5 ข้อก่อนเริ่มการทดลองจริง</p>
+        <div class="facts"><span>${icon('clock')}5–10 นาที</span><span>${icon('stack')}4 รอบ</span><span>${icon('grid')}${total} ข้อ</span></div>
       </div>
       <img src="/grid.svg" alt="">
     </div>
     <div class="guide">
-      <h2>How it works</h2>
+      <h2>วิธีทำการทดลอง</h2>
       <div class="steps">
-        <div><i>${icon('post',22)}</i><h3>Read the prompt</h3><p>Each task names an action to find, like <b>Export</b> or <b>Print</b>.</p></div>
-        <div><i>${icon('focus',22)}</i><h3>Start in the center</h3><p>Click <b>Start</b> in the middle of the screen to reveal the buttons.</p></div>
-        <div><i>${icon('pointer',22)}</i><h3>Choose the action</h3><p>Click the matching button as quickly and accurately as you can.</p></div>
+        <div><i>${icon('post',22)}</i><h3>อ่านโจทย์</h3><p>แต่ละข้อจะบอกชื่อปุ่มที่ต้องหา เช่น <b lang="en">Export</b> หรือ <b lang="en">Print</b></p></div>
+        <div><i>${icon('focus',22)}</i><h3>เริ่มจากกลางจอ</h3><p>คลิก <b>เริ่ม</b> ตรงกลางหน้าจอเพื่อดูตารางปุ่ม</p></div>
+        <div><i>${icon('pointer',22)}</i><h3>เลือกปุ่มให้ตรงกับโจทย์</h3><p>คลิกปุ่มที่มีชื่อตรงกับโจทย์ให้เร็วและแม่นยำที่สุด</p></div>
       </div>
     </div>
-    ${online&&!demo?'<p class="remote-guide">For consistent results, use a laptop or desktop, keep this tab open and use the same mouse or trackpad throughout. Your browser stores a code to resume the study.</p>':''}
+    ${online&&!demo?'<p class="remote-guide">โปรดใช้คอมพิวเตอร์ตั้งโต๊ะหรือโน้ตบุ๊ก เปิดแท็บนี้ไว้ และใช้เมาส์หรือแทร็กแพดเดิมตลอดการทดลอง เบราว์เซอร์จะเก็บรหัสไว้เพื่อให้คุณกลับมาทำต่อได้</p>':''}
     <div class="consent">
-      <label><input type="checkbox" id="agree"><span><b>${demo?'I’m ready to try the preview.':'I agree to participate in this study.'}</b>
-      <small>${demo?'No responses will be saved.':online?'We send your button choices, timing, window size, input type and ratings to the study’s Supabase database under a participant code. You can stop at any time.':'Your clicks, timing, window size, input type and ratings are saved locally without your name. You can stop at any time.'}</small></span></label>
-      ${button('practice','Start practice '+icon('arrow'))}
+      <label><input type="checkbox" id="agree"><span><b>${demo?'ฉันพร้อมลองทำตัวอย่าง':'ฉันยินยอมเข้าร่วมการวิจัยนี้'}</b>
+      <small>${demo?'ระบบจะไม่บันทึกคำตอบในโหมดตัวอย่าง':online?'ระบบจะบันทึกปุ่มที่คุณเลือก เวลาที่ใช้ ขนาดหน้าต่าง วิธีป้อนข้อมูล และคะแนนประเมินลงในฐานข้อมูล Supabase โดยใช้รหัสผู้เข้าร่วมแทนชื่อ คุณหยุดได้ทุกเมื่อ':'ระบบจะบันทึกการคลิก เวลาที่ใช้ ขนาดหน้าต่าง วิธีป้อนข้อมูล และคะแนนประเมินไว้ในเครื่องนี้โดยไม่เก็บชื่อ คุณหยุดได้ทุกเมื่อ'}</small></span></label>
+      ${button('practice','เริ่มฝึกทำ '+icon('arrow'))}
     </div>
-  </section>${demo?'<div class="compare-link">'+button('compare',icon('grid',17)+' Compare the five conditions','link')+'</div>':''}`;
+  </section>${demo?'<div class="compare-link">'+button('compare',icon('grid',17)+' เปรียบเทียบทั้ง 5 รูปแบบ','link')+'</div>':''}`;
   if(demo)bind('compare',()=>compare());
   $('#agree').onchange=()=>$('#agree').setCustomValidity('');
   bind('practice',()=>{
     if(!$('#agree').checked){
-      $('#agree').setCustomValidity('Please check this box to continue.');
+      $('#agree').setCustomValidity('โปรดทำเครื่องหมายในช่องนี้เพื่อดำเนินการต่อ');
       return $('#agree').reportValidity();
     }
     practiceNumber=0;
@@ -170,22 +170,22 @@ function compare(){
   const layout=makePractice()[0];
   const foil=layout.buttons[(layout.slot+6)%16];
   page.innerHTML=`<section class="work comparison">
-    <div class="spread"><h2>Compare conditions</h2>${button('back',icon('back',16)+' Back to preview','link')}</div>
+    <div class="spread"><h2>เปรียบเทียบรูปแบบ</h2>${button('back',icon('back',16)+' กลับไปดูตัวอย่าง','link')}</div>
     <div class="picker">${codes.map(id=>{
       const c=conditions[id];
       return button('show'+id,'<span class="swatch" style="background:'+paint(c.strength)+'"></span>'+c.label,'secondary');
     }).join('')}</div>
-    <div class="card board"><h1>Find <b>“${layout.target}”</b></h1>
+    <div class="card board"><h1>ค้นหาปุ่ม <b lang="en">“${layout.target}”</b></h1>
       <div class="arena"><div class="tiles" id="comparison"></div></div>
       <div id="hint" role="status"></div>
-    </div><p class="note">Untimed example · The target and button positions stay fixed.</p></section>`;
+    </div><p class="note">ตัวอย่างนี้ไม่จับเวลา ปุ่มที่ต้องหาและตำแหน่งของทุกปุ่มจะคงเดิม</p></section>`;
   const render=condition=>{
     const t=example(condition,layout.buttons,layout.target,foil);
     const c=conditions[condition];
     $('#comparison').innerHTML=grid(t,true);
-    $('#hint').textContent=t.highlight===null?'Baseline · Every icon has the same background color.':
-      (palette[c.strength].hue-palette.base.hue)+'° hue difference · '+t.buttons[t.highlight]+
-      (t.highlight===t.slot?' is the highlighted target.':' is highlighted instead of '+t.target+'.');
+    $('#hint').textContent=t.highlight===null?'รูปแบบอ้างอิง · พื้นหลังของทุกไอคอนมีสีเดียวกัน':
+      'เฉดสีต่างกัน '+(palette[c.strength].hue-palette.base.hue)+'° · เน้นปุ่ม '+t.buttons[t.highlight]+
+      (t.highlight===t.slot?' ซึ่งเป็นปุ่มที่ต้องหา':' แทนปุ่ม '+t.target);
     for(const k in conditions)$('#show'+k).setAttribute('aria-pressed',String(k===condition));
   };
   for(const k in conditions)bind('show'+k,()=>render(k));
@@ -196,7 +196,7 @@ function grid(t,sample=false){
   return t.buttons.map((name,i)=>{
     const color=paint(colorAt(t,i));
     const inside=`<i style="background:${color}">${icon(name,22)}</i>${name}`;
-    return sample?`<div class="tile">${inside}</div>`:`<button class="tile" data-slot="${i}">${inside}</button>`;
+    return sample?`<div class="tile" lang="en">${inside}</div>`:`<button class="tile" lang="en" data-slot="${i}">${inside}</button>`;
   }).join('');
 }
 function flag(){ if(live) live.interrupted=true; }
@@ -209,17 +209,17 @@ function trial(training=false) {
   const taskCount=training?practice.length:total;
   header(training?1:2);
   page.innerHTML=`<section class="work">
-    <div class="progress"><strong>${training?'Practice':'Round '+(1+Math.floor(n/roundSize))+' of 4'}</strong>
-    <progress value="${n}" max="${taskCount}" aria-label="Completed tasks"></progress><span>Task ${n+1} of ${taskCount}</span></div>
+    <div class="progress"><strong>${training?'ฝึกทำ':'รอบที่ '+(1+Math.floor(n/roundSize))+' จาก 4'}</strong>
+    <progress value="${n}" max="${taskCount}" aria-label="จำนวนข้อที่ทำแล้ว"></progress><span>ข้อที่ ${n+1} จาก ${taskCount}</span></div>
     <div class="card board">
-      <h1>Find <b>“${t.target}”</b></h1>
+      <h1>ค้นหาปุ่ม <b lang="en">“${t.target}”</b></h1>
       <div class="arena">
         <div id="tiles" class="tiles" hidden>${grid(t)}</div>
-        <div id="gate"><button id="reveal" class="primary">Start</button></div>
+        <div id="gate"><button id="reveal" class="primary">เริ่ม</button></div>
       </div>
-      <div id="hint" role="status">Click Start to reveal the buttons.</div>
+      <div id="hint" role="status">คลิก “เริ่ม” เพื่อดูตารางปุ่ม</div>
     </div>
-    ${training?'<p class="note">Practice only · These tasks won’t be saved.</p>':''}
+    ${training?'<p class="note">ช่วงฝึกทำ · ระบบจะไม่บันทึกคำตอบในช่วงนี้</p>':''}
   </section>`;
   const tiles=$('#tiles'),gate=$('#gate'),hint=$('#hint');
   const marker=token+'/'+n;
@@ -243,19 +243,19 @@ function trial(training=false) {
       const slot=Number(item.dataset.slot);
       state.events.push([slot,ms]);
       if(slot!==t.slot){
-        hint.textContent='Try again. Find “'+t.target+'”.';
+        hint.textContent='ลองอีกครั้ง ค้นหาปุ่ม “'+t.target+'”';
         return;
       }
       live=null;
       tiles.hidden=true;
       tiles.onclick=null;
       if(training){
-        hint.textContent='Correct! You found '+t.target+'.';
-        gate.innerHTML=button('again',practiceNumber===4?'Finish practice':'Next task '+icon('arrow'));
+        hint.textContent='ถูกต้อง! คุณพบปุ่ม “'+t.target+'”';
+        gate.innerHTML=button('again',practiceNumber===4?'จบการฝึก':'ข้อถัดไป '+icon('arrow'));
         gate.hidden=false;
         bind('again',()=>++practiceNumber<5?trial(true):interlude(true));
       }else{
-        hint.textContent='Saving…';
+        hint.textContent='กำลังบันทึก…';
         commit(state,advance);
       }
     };
@@ -263,7 +263,7 @@ function trial(training=false) {
       if(live!==state)return;
       gate.hidden=true;
       tiles.hidden=false;
-      hint.textContent='Select the matching button.';
+      hint.textContent='เลือกปุ่มที่ตรงกับโจทย์';
       const target=tiles.children[t.slot].getBoundingClientRect();
       state.distance=Math.round(Math.hypot(target.left+target.width/2-x,target.top+target.height/2-y));
       start=performance.now();
@@ -280,15 +280,15 @@ function advance(){
 function interlude(ready=false,resume=false){
   header(2);
   const n=collected();
-  const title=ready?'Practice complete':resume?'Welcome back':'Round '+n/roundSize+' complete';
-  const desc=ready?'You’ll now do four rounds of ten tasks. Take a break between rounds whenever you need one.':
-    resume?`You’ve completed ${n} of ${total} tasks. Continue from your last saved step.`:
-    `You’ve completed ${n} of ${total} tasks. Take a moment before starting the next round.`;
+  const title=ready?'ฝึกครบแล้ว':resume?'ยินดีต้อนรับกลับมา':'จบรอบที่ '+n/roundSize;
+  const desc=ready?'การทดลองมี 4 รอบ รอบละ 10 ข้อ คุณพักระหว่างรอบได้ตามต้องการ':
+    resume?`คุณทำไปแล้ว ${n} จาก ${total} ข้อ ทำต่อจากจุดที่บันทึกไว้ล่าสุดได้เลย`:
+    `คุณทำไปแล้ว ${n} จาก ${total} ข้อ พักสักครู่แล้วเริ่มรอบต่อไปเมื่อพร้อม`;
   page.innerHTML=`<section class="card center">
     <i>${icon(ready?'check':resume?'Restore':'stack',32)}</i>
     <h1>${title}</h1><p>${desc}</p>
     <div class="dots">${[0,1,2,3].map(i=>'<span class="'+(i<n/roundSize?'filled':'')+'"></span>').join('')}</div>
-    ${button('next',(ready?'Begin study':resume?'Resume study':'Start round '+(n/roundSize+1))+' '+icon('arrow'))}
+    ${button('next',(ready?'เริ่มการทดลอง':resume?'ทำต่อจากเดิม':'เริ่มรอบที่ '+(n/roundSize+1))+' '+icon('arrow'))}
   </section>`;
   bind('next',()=>{
     if(ready)commit(null,()=>trial());
@@ -302,14 +302,14 @@ function survey(){
   const condition=session.rating??session.order[step];
   const sample=example(condition);
   page.innerHTML=`<section class="card survey">
-    <div><small>Design ${step+1} of ${codes.length}</small><h1>Rate this design</h1>
-    <p>Imagine finding <b>Export</b> in this example.</p>
+    <div><small>รูปแบบที่ ${step+1} จาก ${codes.length}</small><h1>ประเมินรูปแบบนี้</h1>
+    <p>ลองนึกว่าคุณกำลังหาปุ่ม <b lang="en">Export</b> ในตัวอย่างนี้</p>
     <div class="tiles sample">${grid(sample,true)}</div></div>
-    <form><p>Rate this example from 1 to ${ratingScale.at(-1)}. You can skip any question.</p>
+    <form><p>ให้คะแนนแต่ละข้อจาก 1 ถึง ${ratingScale.at(-1)} คุณข้ามข้อใดก็ได้</p>
     ${Object.entries(ratings).map(([key,text])=>`<fieldset><legend>${text}</legend><div class="scale">
-      ${ratingScale.map(i=>`<label><input type="radio" value="${i}" name="${key}" aria-label="${i}${i===1?', Not at all':i===ratingScale.at(-1)?', Very much':''}"><span>${i}</span></label>`).join('')}
-    </div><div class="spread endpoints"><span>Not at all</span><span>Very much</span></div></fieldset>`).join('')}
-    <div class="actions">${button('rate',step===codes.length-1?'Finish study':'Next design '+icon('arrow'))}</div>
+      ${ratingScale.map(i=>`<label><input type="radio" value="${i}" name="${key}" aria-label="${i}${i===1?', ไม่เลย':i===ratingScale.at(-1)?', มากที่สุด':''}"><span>${i}</span></label>`).join('')}
+    </div><div class="spread endpoints"><span>ไม่เลย</span><span>มากที่สุด</span></div></fieldset>`).join('')}
+    <div class="actions">${button('rate',step===codes.length-1?'จบการทดลอง':'รูปแบบถัดไป '+icon('arrow'))}</div>
     </form></section>`;
   $('form').onsubmit=e=>{
     e.preventDefault();
@@ -323,22 +323,23 @@ function finish(){
   header(4);
   page.innerHTML=`<section class="card center end">
     <i>${icon('check',32)}</i>
-    <h1>${demo?'Preview complete':'Thank you!'}</h1>
-    <p>${demo?'No preview data was saved.':online?'All 40 tasks and your feedback have been saved to the study database.':'All 40 tasks and your feedback have been saved locally.'}</p>
-    <div class="debrief"><h2>What we were studying</h2>
-    <p>Sometimes a different color drew attention to the requested action. Sometimes it marked another action, and sometimes all icons looked alike in color. We varied how much the colors differed to see when a highlight helps you find the target and when it gets in the way. We waited to explain this so it wouldn’t influence your search strategy.</p></div>
-    ${button('next','Return to welcome')}</section>`;
+    <h1>${demo?'จบการดูตัวอย่าง':'ขอบคุณที่เข้าร่วมการวิจัย'}</h1>
+    <p>${demo?'ระบบไม่ได้บันทึกข้อมูลจากการดูตัวอย่างนี้':online?'ระบบบันทึกคำตอบทั้ง 40 ข้อและผลการประเมินของคุณลงในฐานข้อมูลการวิจัยแล้ว':'ระบบบันทึกคำตอบทั้ง 40 ข้อและผลการประเมินของคุณไว้ในเครื่องนี้แล้ว'}</p>
+    <div class="debrief"><h2>เราศึกษาอะไรในการทดลองนี้</h2>
+    <p>ในบางข้อ เราใช้สีเน้นปุ่มที่คุณต้องหา บางข้อเราเน้นปุ่มอื่น และบางข้อเราใช้สีเดียวกันทุกปุ่ม เราปรับความต่างของเฉดสีเพื่อดูว่าเมื่อใดสีช่วยให้คุณหาปุ่มได้เร็วขึ้น และเมื่อใดสีรบกวนการค้นหา เราอธิบายเรื่องนี้หลังจบการทดลองเพื่อไม่ให้มีผลต่อวิธีที่คุณใช้ค้นหาปุ่ม</p></div>
+    ${button('next','กลับหน้าแรก')}</section>`;
   session=null;
   bind('next',goHome);
 }
 function login(){
-  popup('Researcher access',`<form><p>${online?'Enter the private researcher code for this study.':'Enter the code from <b>data/researcher-code.txt</b> on this computer.'}</p>
-    <input type="password" required aria-label="Researcher code" autocomplete="off" placeholder="Researcher code">
-    <p role="alert"></p><div class="actions"><button type="button" id="close" class="secondary">Cancel</button>${button('open','Open dashboard')}</div></form>`);
+  popup('เข้าสู่ระบบสำหรับผู้วิจัย',`<form novalidate><p>${online?'กรอกรหัสผู้วิจัยของการทดลองนี้':'กรอกรหัสจากไฟล์ <b>data/researcher-code.txt</b> ในเครื่องนี้'}</p>
+    <input type="password" required aria-label="รหัสผู้วิจัย" autocomplete="off" placeholder="รหัสผู้วิจัย">
+    <p role="alert"></p><div class="actions"><button type="button" id="close" class="secondary">ยกเลิก</button>${button('open','ดูผลการทดลอง')}</div></form>`);
   bind('close',()=>modal.close());
   $('dialog form').onsubmit=async e=>{
     e.preventDefault();
     const key=$('dialog input').value.trim();
+    if(!key){$('dialog [role=alert]').textContent='โปรดกรอกรหัสผู้วิจัย';return}
     try {
       const data=await api('results',{key});
       if (!modal.open)return;
@@ -346,7 +347,7 @@ function login(){
       modal.innerHTML='';
       adminKey=key;
       dashboard(data);
-    } catch(e){$('dialog [role=alert]').textContent=e.status?e.message:'Check your connection.'}
+    } catch(e){$('dialog [role=alert]').textContent=e.status?e.message:'โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต'}
   };
 }
 function dashboard({participants,aggregate}){
@@ -354,49 +355,53 @@ function dashboard({participants,aggregate}){
   const complete=participants.filter(p=>p.status==='complete');
   const unit=(v,s)=>v===''?'—':v+s;
   page.innerHTML=`<section class="dashboard">
-    <div class="spread"><h1>Study results</h1><div class="actions">${button('refresh','Refresh','secondary')}${button('demo','Preview study '+icon('arrow'))}</div></div>
-    <div class="stats">${[['Completed',complete.length],['In progress',participants.length-complete.length],['Tasks saved',participants.reduce((sum,s)=>sum+s.count,0)]].map(([label,value])=>`<div class="card">${label}<h1>${value}</h1></div>`).join('')}</div>
-    <div class="card"><h2>Highlight effects</h2>
-      <p>Completed sessions only. Times exclude interrupted tasks. A negative change means faster searches than the baseline.</p>
-      <div class="scroll"><table><thead><tr><th>Condition</th><th>Tasks</th><th>First correct</th><th>Misclicks</th><th>Median</th><th>Mean</th><th>vs baseline</th></tr></thead>
-      <tbody>${aggregate.map(a=>`<tr><td><span class="swatch" style="background:${paint(conditions[a.condition].strength)}"></span> ${a.condition} · ${conditions[a.condition].label}</td><td>${a.trials}</td><td>${unit(a.first_click_accuracy_pct,'%')}</td><td>${a.misclicks}</td><td>${unit(a.median_ms,' ms')}</td><td>${unit(a.mean_ms,' ms')}</td><td>${a.condition==='A'?'Reference':unit(a.paired_change_ms,' ms')}</td></tr>`).join('')}</tbody></table></div>
-      <p>Change is the average of each participant’s median difference from A. Other columns pool trials.</p>
-      <div class="lures">${aggregate.filter(a=>conditions[a.condition].relevance==='irrelevant').map(a=>`<div><b>${conditions[a.condition].strength==='low'?'Low':'High'} contrast</b> · Distractor clicked first <strong>${unit(a.distractor_first_pct,'%')}</strong></div>`).join('')}</div>
+    <div class="spread"><h1>ผลการทดลอง</h1><div class="actions">${button('refresh','โหลดข้อมูลใหม่','secondary')}${button('demo','ดูตัวอย่างการทดลอง '+icon('arrow'))}</div></div>
+    <div class="stats">${[['ทำครบแล้ว',complete.length],['อยู่ระหว่างทำ',participants.length-complete.length],['จำนวนข้อที่บันทึกแล้ว',participants.reduce((sum,s)=>sum+s.count,0)]].map(([label,value])=>`<div class="card">${label}<h1>${value}</h1></div>`).join('')}</div>
+    <div class="card"><h2>ผลของการเน้นปุ่มด้วยสี</h2>
+      <p>แสดงเฉพาะผู้ที่ทำครบแล้ว การคำนวณเวลาไม่รวมข้อที่ถูกรบกวน ค่าผลต่างติดลบหมายถึงค้นหาได้เร็วกว่ารูปแบบอ้างอิง</p>
+      <div class="scroll"><table><thead><tr><th>รูปแบบ</th><th>จำนวนข้อ</th><th>คลิกแรกถูก</th><th>คลิกผิด</th><th>มัธยฐาน</th><th>ค่าเฉลี่ย</th><th>ผลต่างจาก A</th></tr></thead>
+      <tbody>${aggregate.map(a=>`<tr><td><span class="swatch" style="background:${paint(conditions[a.condition].strength)}"></span> ${a.condition} · ${conditions[a.condition].label}</td><td>${a.trials}</td><td>${unit(a.first_click_accuracy_pct,'%')}</td><td>${a.misclicks}</td><td>${unit(a.median_ms,' มิลลิวินาที')}</td><td>${unit(a.mean_ms,' มิลลิวินาที')}</td><td>${a.condition==='A'?'อ้างอิง':unit(a.paired_change_ms,' มิลลิวินาที')}</td></tr>`).join('')}</tbody></table></div>
+      <p>ผลต่างจาก A คือค่าเฉลี่ยของผลต่างระหว่างเวลามัธยฐานของแต่ละรูปแบบกับรูปแบบ A โดยคำนวณแยกแต่ละคนก่อน ส่วนคอลัมน์อื่นใช้ข้อมูลรวมทุกข้อ</p>
+      <div class="lures">${aggregate.filter(a=>conditions[a.condition].relevance==='irrelevant').map(a=>`<div><b>เฉดสีต่างกัน${conditions[a.condition].strength==='low'?'น้อย':'มาก'}</b> · คลิกปุ่มลวงเป็นปุ่มแรก <strong>${unit(a.distractor_first_pct,'%')}</strong></div>`).join('')}</div>
     </div>
-    <div class="card"><h2>Counterbalancing</h2><p>Completed / assigned by opening sequence. All five conditions appear twice per round.</p>
+    <div class="card"><h2>การถ่วงดุลลำดับการทดลอง</h2><p>จำนวนผู้ที่ทำครบแล้ว / จำนวนผู้ที่ได้รับแต่ละลำดับใน 5 ข้อแรก แต่ละรอบมีครบทั้ง 5 รูปแบบ รูปแบบละ 2 ข้อ</p>
     <div class="sequences">${orders.map(o=>`<div><b>${[...o].join(' ')}</b> ${complete.filter(p=>p.order===o).length} / ${participants.filter(p=>p.order===o).length}</div>`).join('')}</div></div>
-    <div class="card"><div class="spread"><h2>Sessions</h2><div class="actions">${button('trials',icon('download')+'Trials CSV','secondary')}${button('summaries',icon('download')+'Summary CSV','secondary')}</div></div>
-      <p>Exports include incomplete sessions. Filter by status before analysis.</p>
-      ${participants.length?`<div class="scroll"><table><thead><tr><th>ID</th><th>Started (local)</th><th>First five</th><th>Tasks</th><th>Surveys</th><th>Scale</th><th>Status</th></tr></thead><tbody>
-      ${participants.slice().reverse().map(p=>`<tr><td>${p.participant}</td><td>${new Date(p.started_utc).toLocaleString()}</td><td>${p.order}</td><td>${p.count}/${total}</td><td>${p.rated}/${codes.length}</td><td>1–${p.rating_max}</td><td>${p.status}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No sessions yet. Preview the study to try it without collecting data.</div>'}
+    <div class="card"><div class="spread"><h2>ข้อมูลผู้เข้าร่วม</h2><div class="actions">
+      <label class="export-language">ภาษาในไฟล์<select id="csvLanguage"><option value="th">ไทย</option><option value="en">อังกฤษ</option></select></label>
+      ${button('trials',icon('download')+'ข้อมูลรายข้อ (CSV)','secondary')}${button('summaries',icon('download')+'ข้อมูลสรุป (CSV)','secondary')}</div></div>
+      <p>ไฟล์ที่ดาวน์โหลดรวมข้อมูลของผู้ที่ยังทำไม่ครบด้วย โปรดกรองตามสถานะก่อนวิเคราะห์</p>
+      ${participants.length?`<div class="scroll"><table><thead><tr><th>รหัส</th><th>เวลาเริ่ม (เวลาท้องถิ่น)</th><th>5 ข้อแรก</th><th>จำนวนข้อ</th><th>แบบประเมิน</th><th>ระดับคะแนน</th><th>สถานะ</th></tr></thead><tbody>
+      ${participants.slice().reverse().map(p=>`<tr><td>${p.participant}</td><td>${new Date(p.started_utc).toLocaleString('th-TH')}</td><td>${p.order}</td><td>${p.count}/${total}</td><td>${p.rated}/${codes.length}</td><td>1–${p.rating_max}</td><td>${p.status==='complete'?'ทำครบแล้ว':'อยู่ระหว่างทำ'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">ยังไม่มีผู้เข้าร่วม คุณลองดูตัวอย่างการทดลองได้โดยไม่บันทึกข้อมูล</div>'}
     </div><p role="alert"></p>
   </section>`;
   bind('demo',()=>location.assign('/?preview'));
   bind('refresh',async()=>{
     try{dashboard(await api('results',{key:adminKey}))}
-    catch{$('[role=alert]').textContent='Couldn’t refresh. Check the server.'}
+    catch{$('[role=alert]').textContent='โหลดข้อมูลใหม่ไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อกับเซิร์ฟเวอร์'}
   });
   for(const name of ['trials','summaries']){
     $('#'+name).disabled=!participants.length;
     bind(name,async()=>{
       try{
-        const data=await api(name,{key:adminKey},true);
+        const language=$('#csvLanguage').value;
+        const data=await api(name,{key:adminKey,language},true);
         const link=document.createElement('a');
         link.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
-        link.download='spotlight-highlights-'+name+'-'+new Date().toISOString().slice(0,10)+'.csv';
+        const title=language==='th'?(name==='trials'?'ข้อมูลรายข้อ':'ข้อมูลสรุป'):name;
+        link.download='spotlight-highlights-'+title+'-'+new Date().toISOString().slice(0,10)+'.csv';
         link.click();
         setTimeout(()=>URL.revokeObjectURL(link.href),10000);
-      } catch{$('[role=alert]').textContent='Couldn’t export. Check the server.'}
+      } catch{$('[role=alert]').textContent='ดาวน์โหลดข้อมูลไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อกับเซิร์ฟเวอร์'}
     });
   }
 }
 async function boot(){
   if(online&&!demo&&!token){
-    page.innerHTML='<section class="card center" role="status">Connecting to Spotlight…</section>';
+    page.innerHTML='<section class="card center" role="status">กำลังเชื่อมต่อกับ Spotlight…</section>';
     try{
       if(!(await api('ready',{})).ready)throw Error();
     }catch{
-      page.innerHTML='<section class="card center" role="alert"><h1>Study unavailable</h1><p>We couldn’t connect to study storage. Please try again later.</p>'+button('reload','Retry')+'</section>';
+      page.innerHTML='<section class="card center" role="alert"><h1>ยังไม่สามารถเริ่มการทดลองได้</h1><p>เชื่อมต่อกับฐานข้อมูลการวิจัยไม่ได้ โปรดลองอีกครั้งในภายหลัง</p>'+button('reload','ลองอีกครั้ง')+'</section>';
       bind('reload',()=>location.reload());
       return;
     }
@@ -408,7 +413,7 @@ async function boot(){
     advance();
   }catch(e){
     if(e.status===404){clearSession();return welcome()}
-    page.innerHTML='<section class="card center"><p>Couldn’t load your session. Check your connection and retry.</p>'+button('reload','Retry')+'</section>';
+    page.innerHTML='<section class="card center"><p>โหลดข้อมูลการทดลองของคุณไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</p>'+button('reload','ลองอีกครั้ง')+'</section>';
     bind('reload',()=>location.reload());
   }
 }

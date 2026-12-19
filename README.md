@@ -7,24 +7,24 @@ This version tests when an interface highlight helps someone find an action and 
 1. Deploy this repository as a Vercel project using the included `vercel.json`. The static client lives in `public/`. The Node function at `api/study.js` handles requests. Use the production domain consistently so participants can resume in the same browser.
 2. Connect a dedicated Supabase project to **Production** using the [Vercel Marketplace integration](https://supabase.com/docs/guides/integrations/vercel-marketplace). Choose Singapore for proximity to the function if suitable for your study. Supply the pooled PostgreSQL connection as `POSTGRES_URL` or `DATABASE_URL`. The database owner must be able to create the private `spotlight` schema. Leave it out of the exposed Data API schemas.
 3. Set a sensitive Production environment variable named `SPOTLIGHT_RESEARCHER_CODE` to a unique random value of at least 24 characters. Keep a private copy in a password manager. Keep credentials out of source control and browser code. Redeploy after changing environment variables.
-4. Open the production root in a signed-out browser. The welcome screen requires a working storage connection. The first check initializes `spotlight.sessions` with row-level security and consumes no assignment. Verify **Researcher** opens with your hosted code and check the initial session counts. Use **Exit dashboard** when finished.
+4. Open the production root in a signed-out browser. The welcome screen requires a working storage connection. The first check initializes `spotlight.sessions` with row-level security and consumes no assignment. Verify **สำหรับผู้วิจัย** opens with your hosted code and check the initial session counts. Use **ออกจากหน้าผล** when finished.
 5. To try the study without saving anything, append `/?preview` to the domain. For a measured pilot, use a separate database. Before recruitment, confirm your consent wording, research contact, data retention, and storage region with your course supervisor.
 6. Share only the plain production URL with participants. Ask them to complete the study once in a single tab on a laptop or desktop using the same mouse or trackpad throughout. The link is open to anyone who receives it. The app does not verify identity or prevent repeat participation across browsers.
 
-The browser measures each search before the network save. Practice is unsaved. **Begin study** reserves an assignment. Each completed search and rating page is saved server-side. If a save fails, keep the tab open and use **Retry**. Returning to the same address and browser resumes from the last saved step. **End session → Withdraw** clears responses and releases the assignment. Previously exported files and backups are separate copies.
+The browser measures each search before the network save. Practice is unsaved. **เริ่มการทดลอง** reserves an assignment. Each completed search and rating page is saved server-side. If a save fails, keep the tab open and use **Retry**. Returning to the same address and browser resumes from the last saved step. **ยุติการทดลอง → ถอนตัว** clears responses and releases the assignment. Previously exported files and backups are separate copies.
 
-Use **Researcher** for the dashboard, **Trials CSV** and **Summary CSV**. Keep exports private. Use `npm ci` followed by `npm test` for local SQLite and embedded PostgreSQL tests. The tests need no cloud credentials.
+Use **สำหรับผู้วิจัย** for the dashboard, **ข้อมูลรายข้อ (CSV)** and **ข้อมูลสรุป (CSV)**. Keep exports private. Use `npm ci` followed by `npm test` for local SQLite and embedded PostgreSQL tests. The tests need no cloud credentials.
 
 The database client verifies Supabase's TLS certificate using the public [Supabase Root 2021 CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt) in `lib/supabase-ca.crt`. Update this file and redeploy if Supabase rotates its CA or before it expires on 26 April 2031.
 
 ## Local study
 
 1. Extract the ZIP if needed. On Windows, double-click **Start Spotlight.cmd**. Alternatively, from this directory run `node server.js` with Node.js 22.14 or newer. No dependency installation or internet connection is required. Node 22 may print an experimental SQLite notice. Keep the server open during the study.
-2. Use [Preview](http://127.0.0.1:4175/?preview) to try the flow without saving responses or consuming an assignment. Select **Compare the five conditions** below the consent section to switch among the five designs for one fixed task. Keep this comparison away from participants. Refreshing Preview starts it over.
-3. Use [the participant page](http://127.0.0.1:4175/) for real sessions. Check for **40 tasks** and no Preview badge. Use one browser tab and the same computer, mouse, display settings, browser zoom and window size for all participants. Both links are local to the server computer.
-4. Have the participant read the consent and complete five unsaved practice searches. The **Begin study** button creates the coded participant record and reserves an order. Each new task displays a prompt before the participant clicks the central Start button. The participant must eventually select the requested action. There are four rounds of ten tasks with self-paced breaks, followed by five optional rating forms and a debrief. Participants may submit forms with blanks. Completion requires advancing through all five forms.
-5. The server saves each completed search and each submitted survey page. To resume, reopen the same URL in the same browser profile. Do not give a previous participant’s unfinished task to a new person. Closing the tab leaves a partial session. **End session → Withdraw** clears that session’s responses from current results and releases its assignment. Earlier exports and backups are separate copies.
-6. After the debrief, select **Return to welcome**. Choose **Researcher**, open `data/researcher-code.txt` on this computer, and enter that code. The dashboard has completed-session metrics, a count of assigned and completed sequences, and **Trials CSV** and **Summary CSV**. Exit before returning the screen to a participant.
+2. Use [Preview](http://127.0.0.1:4175/?preview) to try the flow without saving responses or consuming an assignment. Select **เปรียบเทียบทั้ง 5 รูปแบบ** below the consent section to switch among the five designs for one fixed task. Keep this comparison away from participants. Refreshing Preview starts it over.
+3. Use [the participant page](http://127.0.0.1:4175/) for real sessions. Check for **40 ข้อ** and no Preview badge. Use one browser tab and the same computer, mouse, display settings, browser zoom and window size for all participants. Both links are local to the server computer.
+4. Have the participant read the consent and complete five unsaved practice searches. The **เริ่มการทดลอง** button creates the coded participant record and reserves an order. Each new task displays a prompt before the participant clicks the central **เริ่ม** button. The participant must eventually select the requested action. There are four rounds of ten tasks with self-paced breaks, followed by five optional rating forms and a debrief. Participants may submit forms with blanks. Completion requires advancing through all five forms.
+5. The server saves each completed search and each submitted survey page. To resume, reopen the same URL in the same browser profile. Do not give a previous participant’s unfinished task to a new person. Closing the tab leaves a partial session. **ยุติการทดลอง → ถอนตัว** clears that session’s responses from current results and releases its assignment. Earlier exports and backups are separate copies.
+6. After the debrief, select **กลับหน้าแรก**. Choose **สำหรับผู้วิจัย**, open `data/researcher-code.txt` on this computer, and enter that code. The dashboard has completed-session metrics, a count of assigned and completed sequences, and **ข้อมูลรายข้อ (CSV)** and **ข้อมูลสรุป (CSV)**. Exit before returning the screen to a participant.
 7. To back up the study, stop the server and copy the entire `data` directory. The new database is `data/highlights.sqlite`. The access code protects dashboard access only. Keep local files and any exports private. The application ZIP excludes all data and codes.
 
 Before recruiting, review your course’s consent, contact, accessibility, withdrawal and data retention requirements. Pilot the display on the study device and check that the low-strength cue is discernible but subtler than the high-strength cue. The displayed 5–10 minute estimate includes practice and ratings. Preview does not retain pilot measurements. To keep measured pilot data separate, run a separate extracted copy with the other Highlights server stopped.
@@ -55,20 +55,20 @@ Each condition contains eight different target actions selected from eight appro
 
 ## Post-study questionnaire
 
-Each of the five designs shows a fixed example with **Export** as the requested action. Participants can answer four optional questions per design, for up to 20 ratings. Each question uses 1 (Not at all) through 5 (Very much).
+Each of the five designs shows a fixed example with **Export** as the requested action. Participants can answer four optional questions per design, for up to 20 ratings. Each question uses 1 (ไม่เลย) through 5 (มากที่สุด).
 
 | Summary CSV field | Question |
 | --- | --- |
-| difficulty | How difficult was it to find the requested action? |
-| comfort | How comfortable was this layout to look at? |
-| appeal | How visually attractive did you find this color scheme? |
-| distraction | How distracting did you find the use of color in this layout? |
+| difficulty | การหาปุ่มที่ระบุในโจทย์ยากแค่ไหน |
+| comfort | คุณมองหน้าจอรูปแบบนี้แล้วรู้สึกสบายตาแค่ไหน |
+| appeal | คุณคิดว่าชุดสีนี้สวยงามแค่ไหน |
+| distraction | การใช้สีในรูปแบบนี้รบกวนสมาธิของคุณแค่ไหน |
 
 Higher scores indicate more of each attribute. Interpret difficulty and distraction separately from comfort and appeal. A blank score means the participant skipped the item or has yet to submit that page.
 
 ## CSV guide
 
-Both files contain partial and completed sessions. Filter by **status = complete** for a complete-session analysis. Incomplete survey responses produce blank scores. Use **participant** to link repeated observations. Twelve participants yield 480 trial rows and 60 summary rows, with 12 independent participants.
+The dashboard defaults to Thai headers and category labels. Choose **อังกฤษ** under **ภาษาในไฟล์** to export the original column names documented below for analysis. Action names remain in English in both formats. Both files contain partial and completed sessions. Filter by **status = complete** for a complete-session analysis. Incomplete survey responses produce blank scores. Use **participant** to link repeated observations. Twelve participants yield 480 trial rows and 60 summary rows, with 12 independent participants.
 
 ### Trials CSV
 
@@ -90,4 +90,4 @@ The dashboard pools completed trials for accuracy and timing. Its baseline-chang
 
 ## Maintenance
 
-Run `node --test` in this directory to verify plan balance, highlighted actions, scoring, CSV exports, resuming after restart and withdrawal using isolated databases. The design is in `public/study.js`, the screens in `public/app.js`, the server in `server.js`, and the calculations in `results.js`. Keep the same study version during data collection. The bundled DM Sans font is distributed under the SIL Open Font License in `public/LICENSE`.
+Run `node --test` in this directory to verify plan balance, highlighted actions, scoring, CSV exports, resuming after restart and withdrawal using isolated databases. The design is in `public/study.js`, the screens in `public/app.js`, the server in `server.js`, and the calculations in `results.js`. Keep the same study version during data collection. DM Sans and Noto Sans Thai are bundled under the SIL Open Font License. See `public/LICENSE` and `public/LICENSE-Noto-Sans-Thai.txt`.

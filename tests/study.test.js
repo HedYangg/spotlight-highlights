@@ -136,6 +136,10 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
   }
   const trials=(await post('trials',{key})).trim().split('\r\n');
   const summary=(await post('summaries',{key})).trim().split('\r\n');
+  const thaiSummary=(await post('summaries',{key,language:'th'})).trim().split('\r\n');
+  assert.equal(thaiSummary.length,summary.length);
+  assert.ok(thaiSummary[0].includes('"ความสบายตา"'));
+  assert.ok(thaiSummary[1].endsWith(',"5","1","5","3",""'));
   assert.equal(trials.length,481);
   assert.equal(summary.length,61);
   assert.ok(!tokens.some(token=>trials.join('').includes(token)));
