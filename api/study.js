@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { readFileSync } from 'node:fs';
 import { createService } from '../lib/remote.js';
 
 function openPool(){
@@ -6,8 +7,13 @@ function openPool(){
   const url=new URL(process.env.POSTGRES_URL || process.env.DATABASE_URL);
   if(!['postgres:','postgresql:'].includes(url.protocol))throw Error('Missing PostgreSQL connection.');
   url.search='';
+  // Supabase's shared pooler uses its own CA. Keep hostname verification on.
+  const ssl={rejectUnauthorized:true};
+  if(url.hostname.endsWith('.supabase.com') || url.hostname.endsWith('.supabase.co')){
+    ssl.ca=readFileSync(new URL('../lib/supabase-ca.crt',import.meta.url),'utf8');
+  }
   const pool=new pg.Pool({
-    connectionString:url.href,ssl:{rejectUnauthorized:true},
+    connectionString:url.href,ssl,
     max:3,connectionTimeoutMillis:10000,idleTimeoutMillis:5000,allowExitOnIdle:true
   });
   pool.on('error',()=>console.warn('Database connection closed unexpectedly.'));

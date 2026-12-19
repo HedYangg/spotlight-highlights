@@ -15,6 +15,8 @@ The browser measures each search before the network save. Practice is unsaved. *
 
 Use **Researcher** for the dashboard, **Trials CSV** and **Summary CSV**. Keep exports private. Use `npm ci` followed by `npm test` for local SQLite and embedded PostgreSQL tests. The tests need no cloud credentials.
 
+The database client verifies Supabase's TLS certificate using the public [Supabase Root 2021 CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt) in `lib/supabase-ca.crt`. Update this file and redeploy if Supabase rotates its CA or before it expires on 26 April 2031.
+
 ## Local study
 
 1. Extract the ZIP if needed. On Windows, double-click **Start Spotlight.cmd**. Alternatively, from this directory run `node server.js` with Node.js 22.14 or newer. No dependency installation or internet connection is required. Node 22 may print an experimental SQLite notice. Keep the server open during the study.

@@ -3,6 +3,9 @@
   "framework": null,
   "outputDirectory": "public",
   "buildCommand": "",
+  "functions": {
+    "api/study.js": { "includeFiles": "lib/supabase-ca.crt" }
+  },
   "regions": [
     "sin1"
   ],
