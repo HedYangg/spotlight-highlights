@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildServer } from '../server.js';
 import { report } from '../results.js';
-import { orders, codes, actions, allocate, newSession, makePractice, example, colorAt } from '../public/study.js';
+import { orders, codes, actions, allocate, newSession, makePractice, example, colorAt, ratingsFor, recordRating } from '../public/study.js';
 
 const row=p=>Math.floor(p/4), col=p=>p%4;
 const separation=t=>Math.abs(row(t.slot)-row(t.highlight))*10+Math.abs(col(t.slot)-col(t.highlight));
@@ -116,7 +116,7 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
     let result;
     for(let j=0;j<40;j++)result=await post('save',{token,action:answer(s,j)});
     for(const condition of s.order){
-      const scores={difficulty:codes.indexOf(condition)+1,comfort:5,appeal:3,distraction:null};
+      const scores={ease:codes.indexOf(condition)+1,comfort:5,appeal:3,distraction:null};
       result=await post('save',{token,action:{type:'rate',condition,scores}});
     }
     return result;
@@ -145,8 +145,8 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
   assert.ok(!tokens.some(token=>trials.join('').includes(token)));
   const result=report(done);
   for(const r of result.summaries){
-    assert.equal(r.study,'highlight-v3');
-    assert.equal(r.difficulty,codes.indexOf(r.condition)+1);
+    assert.equal(r.study,'highlight-v4');
+    assert.equal(r.ease,codes.indexOf(r.condition)+1);
     assert.deepEqual([r.rating_max,r.comfort,r.appeal,r.distraction],[5,5,3,'']);
   }
   for(const r of result.trials){
@@ -161,12 +161,12 @@ test('Edits replace the original rating without moving the draft or changing the
   const token=randomUUID();
   const s=await post('start',{token,consent:true});
   const [first,second]=s.order;
-  const scores={difficulty:1,comfort:null,appeal:5,distraction:3};
+  const scores={ease:1,comfort:null,appeal:5,distraction:3};
   const rate=(condition,direction,values)=>post('save',{token,action:{type:'rate',condition,direction,scores:values}});
   await post('save',{token,action:{type:'rate',condition:first,scores}},409);
   for(let i=0;i<40;i++)await post('save',{token,action:answer(s,i)});
   await rate(first,'next',scores);
-  const draft={...scores,difficulty:5};
+  const draft={...scores,ease:5};
   const back=await rate(second,'back',draft);
   assert.equal(back.ratingStep,0);
   assert.deepEqual(back.feedback,{[first]:scores});
@@ -178,20 +178,25 @@ test('Edits replace the original rating without moving the draft or changing the
   const reportData=report([next]);
   assert.equal(reportData.participants[0].rated,1);
   assert.equal(reportData.summaries.find(r=>r.condition===first).comfort,4);
-  assert.equal(reportData.summaries.find(r=>r.condition===second).difficulty,'');
+  assert.equal(reportData.summaries.find(r=>r.condition===second).ease,'');
   const withdrawn=await post('save',{token,action:{type:'withdraw'}});
   assert.equal(withdrawn.ratingDraft,undefined);
   assert.deepEqual(withdrawn.feedback,{});
 });
-test('Legacy 7-point preferences stay separate from 5-point appeal ratings',()=>{
+test('Resumed sessions and mixed exports keep difficulty separate from ease',()=>{
   const current=newSession('H002',orders[0]);
-  current.feedback.A={difficulty:2,comfort:3,appeal:5,distraction:1};
+  current.feedback.A={ease:2,comfort:3,appeal:5,distraction:1};
+  const previous={...current,id:'H003',version:'highlight-v3',feedback:{}};
+  assert.equal(ratingsFor(current.version).ease,'การหาปุ่มที่ระบุในโจทย์ง่ายแค่ไหน');
+  assert.equal(ratingsFor(previous.version).difficulty,'การหาปุ่มที่ระบุในโจทย์ยากแค่ไหน');
+  assert.throws(()=>recordRating(previous,{condition:'A',scores:current.feedback.A}));
+  recordRating(previous,{condition:'A',scores:{difficulty:5,comfort:1,appeal:3,distraction:4}});
   const legacy={...current,id:'H001',version:'highlight-v2',feedback:{A:{difficulty:6,comfort:7,preference:4}}};
-  const {participants,summaries}=report([current,legacy]);
-  assert.deepEqual(participants.map(s=>s.rating_max),[5,7]);
+  const {participants,summaries}=report([current,previous,legacy]);
+  assert.deepEqual(participants.map(s=>s.rating_max),[5,5,7]);
   const rows=summaries.filter(s=>s.condition==='A');
-  assert.deepEqual(rows.map(s=>[s.rating_max,s.difficulty,s.comfort,s.appeal,s.distraction,s.preference]),
-    [[5,2,3,5,1,''],[7,6,7,'','',4]]);
+  assert.deepEqual(rows.map(s=>[s.rating_max,s.ease,s.difficulty,s.comfort,s.appeal,s.distraction,s.preference]),
+    [[5,2,'',3,5,1,''],[5,'',5,1,3,4,''],[7,'',6,7,'','',4]]);
 });
 test('Restart, retries, invalid steps, partial data, withdrawal and reassignment',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'spotlight-test-'));

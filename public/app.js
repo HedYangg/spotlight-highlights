@@ -1,4 +1,4 @@
-import {orders, conditions, ratings, ratingScale, makePractice, palette, codes, total, roundSize, example, colorAt, newSession, record, ratingPage, recordRating} from './study.js';
+import {orders, conditions, ratingsFor, ratingScale, makePractice, palette, codes, total, roundSize, example, colorAt, newSession, record, ratingPage, recordRating} from './study.js';
 
 const $ = selector => document.querySelector(selector);
 const page = $('main'), modal = $('dialog');
@@ -304,6 +304,7 @@ function interlude(ready=false,resume=false){
 }
 function survey(previewOnly){
   header(3);
+  const ratings=ratingsFor((previewOnly??session).version);
   const {step,condition,scores:saved}=previewOnly?ratingPage(previewOnly):session.questionnaire??ratingPage(session);
   const sample=example(condition);
   page.innerHTML=`<section class="card survey">

@@ -29,6 +29,7 @@ export function report(sessions){
   const trials=[],summaries=[],participants=[];
   // Keep historical preference scores distinct from the new appeal question.
   const hasLegacy=sessions.some(s=>s.version==='highlight-v2');
+  const hasDifficulty=hasLegacy||sessions.some(s=>s.version==='highlight-v3');
   for(const s of sessions){
     const rating_max=s.version==='highlight-v2'?7:ratingScale.at(-1);
     const base={study:s.version,participant:s.id,status:s.status,cohort:s.cohort,order:s.order,
@@ -58,6 +59,7 @@ export function report(sessions){
       summary.rating_position=s.order.indexOf(condition)+1;
       summary.rating_max=rating_max;
       for(const key in ratings)summary[key]=s.feedback[condition]?.[key]??'';
+      if(hasDifficulty)summary.difficulty=s.feedback[condition]?.difficulty??'';
       if(hasLegacy)summary.preference=s.feedback[condition]?.preference??'';
       summaries.push(summary);
     }
@@ -87,7 +89,7 @@ const thaiHeaders={
   first_click_accuracy_pct:'คลิกแรกถูก (%)',distractor_first_pct:'คลิกปุ่มลวงก่อน (%)',
   mean_first_ms:'เวลาเฉลี่ยถึงคลิกแรก (มิลลิวินาที)',mean_ms:'เวลาเฉลี่ย (มิลลิวินาที)',
   median_ms:'เวลามัธยฐาน (มิลลิวินาที)',median_change_ms:'ผลต่างของมัธยฐานจากรูปแบบ A (มิลลิวินาที)',
-  rating_position:'ลำดับแบบประเมิน',rating_max:'คะแนนเต็ม',difficulty:'ความยาก',comfort:'ความสบายตา',
+  rating_position:'ลำดับแบบประเมิน',rating_max:'คะแนนเต็ม',ease:'ความง่าย',difficulty:'ความยาก',comfort:'ความสบายตา',
   appeal:'ความสวยงาม',distraction:'การรบกวนสมาธิ',preference:'ความชอบ'
 };
 const thaiValues={

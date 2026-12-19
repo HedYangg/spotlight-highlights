@@ -1,5 +1,5 @@
 // Session version identifies the questionnaire used. Angles are in OKLCH.
-export const version='highlight-v3';
+export const version='highlight-v4';
 export const palette={
   base:{hue:25,hex:'#d67b74'},
   low:{hue:55,hex:'#ce844f'},
@@ -27,11 +27,17 @@ export function colorAt(t,index){
 
 export const ratingScale = [1,2,3,4,5];
 export const ratings = {
-  difficulty:'การหาปุ่มที่ระบุในโจทย์ยากแค่ไหน',
+  ease:'การหาปุ่มที่ระบุในโจทย์ง่ายแค่ไหน',
   comfort:'คุณมองหน้าจอรูปแบบนี้แล้วรู้สึกสบายตาแค่ไหน',
   appeal:'โดยรวมแล้ว คุณคิดว่าหน้าจอนี้มีความสวยงามมากน้อยเพียงใด',
   distraction:'การใช้สีในรูปแบบนี้รบกวนสมาธิของคุณแค่ไหน'
 };
+// Keep the same first question across all pages of an in-progress session.
+export function ratingsFor(studyVersion){
+  if(studyVersion!=='highlight-v3')return ratings;
+  const {comfort,appeal,distraction}=ratings;
+  return {difficulty:'การหาปุ่มที่ระบุในโจทย์ยากแค่ไหน',comfort,appeal,distraction};
+}
 // Match pairs approximately by label length. Each condition uses one item from every pair.
 const pairs = [['Edit','Move'],['Copy','Save'],['Print','Share'],['Paste','Email'],
   ['Upload','Export'],['Rename','Search'],['Archive','Restore'],['Download','Settings']];
@@ -165,7 +171,7 @@ export function recordRating(s,action){
      (direction!=='next' && !(direction==='back' && step>0)))
     throw Error('Invalid survey step');
   const scores={};
-  for(const key in ratings){
+  for(const key in ratingsFor(s.version)){
     const value=action.scores?.[key];
     if(value!==null && !ratingScale.includes(value))throw Error('Invalid rating');
     scores[key]=value;

@@ -61,12 +61,12 @@ Each of the five designs shows a fixed example with **Export** as the requested 
 
 | Summary CSV field | Question |
 | --- | --- |
-| difficulty | การหาปุ่มที่ระบุในโจทย์ยากแค่ไหน |
+| ease | การหาปุ่มที่ระบุในโจทย์ง่ายแค่ไหน |
 | comfort | คุณมองหน้าจอรูปแบบนี้แล้วรู้สึกสบายตาแค่ไหน |
 | appeal | โดยรวมแล้ว คุณคิดว่าหน้าจอนี้มีความสวยงามมากน้อยเพียงใด |
 | distraction | การใช้สีในรูปแบบนี้รบกวนสมาธิของคุณแค่ไหน |
 
-Higher scores indicate more of each attribute. Interpret difficulty and distraction separately from comfort and appeal. A blank score means the participant skipped the item or has yet to submit that page.
+Higher scores indicate more of each attribute. A 5 for ease means the participant found the button very easy to locate. A blank score can indicate a skipped item, an unsubmitted page or a question absent from that version.
 
 ## CSV guide
 
@@ -74,7 +74,7 @@ The dashboard defaults to Thai headers and category labels. Choose **อัง�
 
 ### Trials CSV
 
-One row per completed task. **study** is highlight-v3 for the five-point questionnaire. **cohort** identifies the schedule group, **order** the first five conditions, and **sequence** the entire 40-letter plan. **trial**, **round**, **in_round**, **row** and **column** are one-based. **layout** lists actions left to right, top to bottom.
+One row per completed task. **study** is highlight-v4 for the five-point questionnaire asking about ease. **cohort** identifies the schedule group, **order** the first five conditions, and **sequence** the entire 40-letter plan. **trial**, **round**, **in_round**, **row** and **column** are one-based. **layout** lists actions left to right, top to bottom.
 
 - **condition**, **strength**, **relevance** and **delta_deg** identify the design. **target** names the requested action. **highlight_action**, **highlight_row**, **highlight_column**, **highlight_hue** and **first_highlight** are blank for A.
 - **first_ms** measures time to the first action-button click. **completion_ms** measures time to the correct click, including corrections. Timers use the browser performance clock from the frame that reveals the grid, rounded to milliseconds. Prompt reading, server saves and breaks are excluded.
@@ -86,7 +86,7 @@ One row per completed task. **study** is highlight-v3 for the five-point questio
 
 One row per participant per condition. **mean_ms** and **median_ms** summarize completion times. **mean_first_ms** summarizes first clicks. **median_change_ms** is that participant’s condition median minus their baseline median. Negative values mean faster than baseline. Missing timing data produce blanks. **first_click_accuracy_pct** is based on first choices. **distractor_first_pct** applies only to C and E and uses all answered trials of the given condition.
 
-Filter by **study** and **rating_max** before analyzing questionnaire responses. New sessions use highlight-v3 and a maximum of 5. Exports containing older highlight-v2 sessions retain their original 1–7 values and a separate **preference** column. These older sessions have no appeal or distraction scores.
+Filter by **study** and **rating_max** before analyzing questionnaire responses. New highlight-v4 sessions measure **ease** (ความง่าย). Existing highlight-v3 sessions retain **difficulty** (ความยาก), including on resume. Both use 1–5 but run in opposite directions. Exports keep these columns separate without recoding. Older highlight-v2 sessions retain their original 1–7 values and a separate **preference** column. These older sessions have no appeal or distraction scores.
 
 The dashboard pools completed trials for accuracy and timing. Its baseline-change column averages participant-specific median differences wherever both medians are available. For the 2 × 2 comparison, use B, C, D and E. Keep A as the additional reference. For example, compare each participant’s E minus C time change with D minus B to measure whether stronger highlights have different effects when they point to the wrong versus right action. Review first-click accuracy alongside speed.
 
