@@ -1,4 +1,4 @@
-import {orders, conditions, ratings, ratingScale, makePractice, palette, codes, total, roundSize, example, colorAt, newSession, record} from './study.js';
+import {orders, conditions, ratings, ratingScale, makePractice, palette, codes, total, roundSize, example, colorAt, newSession, record, ratingPage, recordRating} from './study.js';
 
 const $ = selector => document.querySelector(selector);
 const page = $('main'), modal = $('dialog');
@@ -151,8 +151,14 @@ function welcome(){
       <small>${demo?'ระบบจะไม่บันทึกคำตอบในโหมดตัวอย่าง':online?'ระบบจะบันทึกปุ่มที่คุณเลือก เวลาที่ใช้ ขนาดหน้าต่าง วิธีป้อนข้อมูล และคะแนนประเมินลงในฐานข้อมูล Supabase โดยใช้รหัสผู้เข้าร่วมแทนชื่อ คุณหยุดได้ทุกเมื่อ':'ระบบจะบันทึกการคลิก เวลาที่ใช้ ขนาดหน้าต่าง วิธีป้อนข้อมูล และคะแนนประเมินไว้ในเครื่องนี้โดยไม่เก็บชื่อ คุณหยุดได้ทุกเมื่อ'}</small></span></label>
       ${button('practice','เริ่มฝึกทำ '+icon('arrow'))}
     </div>
-  </section>${demo?'<div class="compare-link">'+button('compare',icon('grid',17)+' เปรียบเทียบทั้ง 5 รูปแบบ','link')+'</div>':''}`;
-  if(demo)bind('compare',()=>compare());
+  </section>${demo?`<div class="compare-link">
+    ${button('compare',icon('grid',17)+' เปรียบเทียบทั้ง 5 รูปแบบ','link')}
+    ${button('skipSurvey',icon('post',17)+' ข้ามไปที่แบบประเมิน','secondary')}
+  </div>`:''}`;
+  if(demo){
+    bind('compare',compare);
+    bind('skipSurvey',()=>survey({order:orders[0],feedback:{},status:'active'}));
+  }
   $('#agree').onchange=()=>$('#agree').setCustomValidity('');
   bind('practice',()=>{
     if(!$('#agree').checked){
@@ -296,10 +302,9 @@ function interlude(ready=false,resume=false){
     else trial();
   });
 }
-function survey(){
+function survey(previewOnly){
   header(3);
-  const step=session.rated??Object.keys(session.feedback).length;
-  const condition=session.rating??session.order[step];
+  const {step,condition,scores:saved}=previewOnly?ratingPage(previewOnly):session.questionnaire??ratingPage(session);
   const sample=example(condition);
   page.innerHTML=`<section class="card survey">
     <div><small>รูปแบบที่ ${step+1} จาก ${codes.length}</small><h1>ประเมินรูปแบบนี้</h1>
@@ -307,16 +312,28 @@ function survey(){
     <div class="tiles sample">${grid(sample,true)}</div></div>
     <form><p>ให้คะแนนแต่ละข้อจาก 1 ถึง ${ratingScale.at(-1)} คุณข้ามข้อใดก็ได้</p>
     ${Object.entries(ratings).map(([key,text])=>`<fieldset><legend>${text}</legend><div class="scale">
-      ${ratingScale.map(i=>`<label><input type="radio" value="${i}" name="${key}" aria-label="${i}${i===1?', ไม่เลย':i===ratingScale.at(-1)?', มากที่สุด':''}"><span>${i}</span></label>`).join('')}
+      ${ratingScale.map(i=>`<label><input type="radio" value="${i}" name="${key}" ${saved[key]===i?'checked':''} aria-label="${i}${i===1?', ไม่เลย':i===ratingScale.at(-1)?', มากที่สุด':''}"><span>${i}</span></label>`).join('')}
     </div><div class="spread endpoints"><span>ไม่เลย</span><span>มากที่สุด</span></div></fieldset>`).join('')}
-    <div class="actions">${button('rate',step===codes.length-1?'จบการทดลอง':'รูปแบบถัดไป '+icon('arrow'))}</div>
+    <div class="actions">
+      ${step>0?`<button type="button" id="surveyBack" class="secondary">${icon('back',17)} ย้อนกลับ</button>`:''}
+      ${button('rate',step===codes.length-1?'จบการทดลอง':'รูปแบบถัดไป '+icon('arrow'))}
+    </div>
     </form></section>`;
-  $('form').onsubmit=e=>{
-    e.preventDefault();
-    const values=new FormData(e.target);
+  const form=$('.survey form');
+  function navigate(direction){
+    if(busy)return;
+    const values=new FormData(form);
     const scores=Object.fromEntries(Object.keys(ratings).map(key=>[key,Number(values.get(key))||null]));
-    commit({type:'rate',condition,scores},advance);
-  };
+    const action={type:'rate',condition,scores,direction};
+    if(previewOnly){
+      recordRating(previewOnly,action);
+      return previewOnly.status==='complete'?finish():survey(previewOnly);
+    }
+    for(const control of form.elements)control.disabled=true;
+    commit(action,advance);
+  }
+  if(step>0)bind('surveyBack',()=>navigate('back'));
+  form.onsubmit=e=>{e.preventDefault();navigate('next')};
 }
 function finish(){
   clearSession();

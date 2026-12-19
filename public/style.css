@@ -60,7 +60,7 @@ th,.empty{background:#f3f7fd;color:var(--text)}
 .empty{text-align:center;padding:22px;border-radius:12px;font-size:14px}
 
 [hidden]{display:none!important}
-.compare-link{display:flex;justify-content:center;margin-top:12px}
+.compare-link{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-top:12px}
 .compare-link button{color:#5741bf}
 .picker{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0 16px}
 .picker button{padding:6px;gap:5px;font-size:14px;line-height:1.5;text-wrap:balance}
@@ -151,6 +151,7 @@ progress::-moz-progress-bar{background:var(--blue)}
 .survey .scale{margin-top:6px;gap:8px}
 .survey .endpoints{font-size:12px;color:var(--text);font-weight:500;margin-top:4px}
 .survey form{min-width:0}
+#surveyBack{margin-right:auto}
 .export-language{display:flex;align-items:center;gap:8px;font-size:14px}
 .export-language select{font:inherit;color:inherit;background:white;border:1px solid #d5dfec;border-radius:9px;padding:8px}
 .spread{justify-content:space-between;gap:10px;flex-wrap:wrap}

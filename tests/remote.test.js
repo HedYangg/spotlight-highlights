@@ -57,14 +57,43 @@ test('PostgreSQL schema, 40 tasks, retries, feedback, protected export and withd
     assert.equal((await api('save',{token,action})).status,409);
   }
   assert.equal((await api('resume',{token})).body.rated,0);
+  const move=async(direction,values)=>{
+    const action={type:'rate',condition:response.body.rating,scores:values,direction};
+    response=await api('save',{token,action});
+    assert.equal(response.status,200);
+    assert.deepEqual(await api('save',{token,action}),response);
+    assert.deepEqual(await api('resume',{token}),response);
+    return response.body.questionnaire;
+  };
+  const first=response.body.rating;
+  assert.equal((await api('save',{token,action:{type:'rate',condition:first,scores,direction:'back'}})).status,409);
   for(let i=0;i<5;i++){
     const condition=response.body.rating;
     ratings.add(condition);
-    response=await api('save',{token,action:{type:'rate',condition,scores}});
+    if(i===4){
+      const partial={...scores,comfort:null,distraction:null};
+      let page=await move('back',partial);
+      assert.equal(response.body.status,'active');
+      assert.equal(response.body.rated,4);
+      assert.deepEqual(page.scores,scores);
+      const edit={...scores,appeal:2};
+      page=await move('back',edit);
+      assert.equal(page.step,2);
+      assert.deepEqual(page.scores,scores);
+      page=await move('next',scores);
+      assert.deepEqual(page.scores,edit);
+      page=await move('next',scores);
+      assert.deepEqual(page,{step:4,condition,scores:partial});
+      assert.equal(response.body.rated,4);
+      assert.ok(!response.body.feedback && !response.body.answers);
+    }
+    await move('next',scores);
     assert.equal(response.body.rated,i+1);
   }
   assert.equal(ratings.size,5);
   assert.equal(response.body.status,'complete');
+  assert.equal(response.body.questionnaire,undefined);
+  assert.equal((await api('save',{token,action:{type:'rate',condition:first,scores,direction:'back'}})).status,409);
   const second=randomUUID();
   await api('start',{token:second,consent:true});
   const stats=(await api('results',{key})).body;

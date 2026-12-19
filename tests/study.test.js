@@ -156,6 +156,33 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
     assert.equal(r.delta_deg,{A:0,B:30,C:30,D:180,E:180}[r.condition]);
   }
 });
+test('Edits replace the original rating without moving the draft or changing the task data',async t=>{
+  const {post}=await run(t);
+  const token=randomUUID();
+  const s=await post('start',{token,consent:true});
+  const [first,second]=s.order;
+  const scores={difficulty:1,comfort:null,appeal:5,distraction:3};
+  const rate=(condition,direction,values)=>post('save',{token,action:{type:'rate',condition,direction,scores:values}});
+  await post('save',{token,action:{type:'rate',condition:first,scores}},409);
+  for(let i=0;i<40;i++)await post('save',{token,action:answer(s,i)});
+  await rate(first,'next',scores);
+  const draft={...scores,difficulty:5};
+  const back=await rate(second,'back',draft);
+  assert.equal(back.ratingStep,0);
+  assert.deepEqual(back.feedback,{[first]:scores});
+  assert.deepEqual(back.ratingDraft,draft);
+  const revised={...scores,comfort:4};
+  const next=await rate(first,'next',revised);
+  assert.deepEqual(next.ratingDraft,draft);
+  assert.equal(next.answers.length,40);
+  const reportData=report([next]);
+  assert.equal(reportData.participants[0].rated,1);
+  assert.equal(reportData.summaries.find(r=>r.condition===first).comfort,4);
+  assert.equal(reportData.summaries.find(r=>r.condition===second).difficulty,'');
+  const withdrawn=await post('save',{token,action:{type:'withdraw'}});
+  assert.equal(withdrawn.ratingDraft,undefined);
+  assert.deepEqual(withdrawn.feedback,{});
+});
 test('Legacy 7-point preferences stay separate from 5-point appeal ratings',()=>{
   const current=newSession('H002',orders[0]);
   current.feedback.A={difficulty:2,comfort:3,appeal:5,distraction:1};

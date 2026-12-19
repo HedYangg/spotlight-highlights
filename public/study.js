@@ -129,6 +129,8 @@ export function record(s,action){
   if(s.status!=='active')throw Error('Closed session');
   if(action.type==='withdraw'){
     Object.assign(s,{status:'withdrawn',plan:[],answers:[],feedback:{},started:''});
+    delete s.ratingDraft;
+    delete s.ratingStep;
     return;
   }
   if(action.type==='answer'){
@@ -146,7 +148,21 @@ export function record(s,action){
     s.answers.push({events:clicks,interrupted,width,height,distance,input,at:new Date().toISOString()});
     return;
   }
-  if(action.type!=='rate'||s.answers.length!==total||action.condition!==s.order[Object.keys(s.feedback).length])
+  if(action.type!=='rate'||s.answers.length!==total)throw Error('Invalid survey step');
+  recordRating(s,action);
+}
+
+// Older sessions have no cursor and resume at the first unsubmitted page.
+export function ratingPage(s){
+  const step=s.ratingStep??Object.keys(s.feedback).length;
+  const condition=s.order[step];
+  return {step,condition,scores:s.feedback[condition]??s.ratingDraft??{}};
+}
+export function recordRating(s,action){
+  const {step,condition}=ratingPage(s);
+  const direction=action.direction??'next';
+  if(s.status!=='active'||!condition||action.condition!==condition||
+     (direction!=='next' && !(direction==='back' && step>0)))
     throw Error('Invalid survey step');
   const scores={};
   for(const key in ratings){
@@ -154,8 +170,15 @@ export function record(s,action){
     if(value!==null && !ratingScale.includes(value))throw Error('Invalid rating');
     scores[key]=value;
   }
-  s.feedback[action.condition]=scores;
-  if(Object.keys(s.feedback).length===codes.length){
+  // At most one visited page is still unsubmitted. Keep its draft out of
+  // exports and counts until the participant advances from that page.
+  if(direction==='back' && !s.feedback[condition])s.ratingDraft=scores;
+  else {
+    if(!s.feedback[condition])delete s.ratingDraft;
+    s.feedback[condition]=scores;
+  }
+  s.ratingStep=step+(direction==='back'?-1:1);
+  if(s.ratingStep===codes.length){
     s.status='complete';
     s.finished=new Date().toISOString();
   }

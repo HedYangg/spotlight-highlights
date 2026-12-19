@@ -55,6 +55,8 @@ Each condition contains eight different target actions selected from eight appro
 
 ## Post-study questionnaire
 
+In preview, **ข้ามไปที่แบบประเมิน** opens the questionnaire directly without creating a session or saving data. For live participants the questionnaire opens after all 40 tasks. Pages 2–5 have a **ย้อนกลับ** button. Moving either way saves the choices on the page being left, including any skipped questions. The latest unsubmitted page remains a draft until the participant advances. Revisiting a page updates the existing rating for that design. **จบการทดลอง** on the last page finalizes the responses.
+
 Each of the five designs shows a fixed example with **Export** as the requested action. Participants can answer four optional questions per design, for up to 20 ratings. Each question uses 1 (ไม่เลย) through 5 (มากที่สุด).
 
 | Summary CSV field | Question |
