@@ -3,18 +3,23 @@ import { ratings, ratingScale, conditions, palette, colorAt, codes, roundSize } 
 function mean(values){
   return values.length?+(values.reduce((a,b)=>a+b,0)/values.length).toFixed(2):'';
 }
+function median(values){
+  const n=values.length;
+  if(!n)return '';
+  const sorted=values.toSorted((a,b)=>a-b);
+  return (sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2;
+}
 function stats(rows){
   const valid=rows.filter(t=>!t.interrupted);
-  const times=valid.map(t=>t.completion_ms).sort((a,b)=>a-b);
+  const times=valid.map(t=>t.completion_ms);
   const n=times.length;
-  const median=n?(times[Math.floor((n-1)/2)]+times[Math.floor(n/2)])/2:'';
   const irrelevant=rows.filter(t=>t.relevance==='irrelevant');
   return {
     trials:rows.length, valid_times:n, interrupted_count:rows.length-n,
     first_click_accuracy_pct:mean(rows.map(t=>100*t.first_correct)),
     distractor_first_pct:mean(irrelevant.map(t=>100*t.first_highlight)),
     misclicks:rows.reduce((sum,t)=>sum+t.misclicks,0),
-    mean_first_ms:mean(valid.map(t=>t.first_ms)), mean_ms:mean(times), median_ms:median
+    mean_first_ms:mean(valid.map(t=>t.first_ms)), mean_ms:mean(times), median_ms:median(times)
   };
 }
 function describe(condition){
@@ -65,11 +70,18 @@ export function report(sessions){
     }
   }
   const complete=trials.filter(t=>t.status==='complete');
-  const aggregate=codes.map(condition=>({
-    condition,...stats(complete.filter(t=>t.condition===condition)),
-    paired_change_ms:mean(summaries.filter(r=>r.status==='complete'&&r.condition===condition&&r.median_change_ms!=='')
-      .map(r=>r.median_change_ms))
-  }));
+  const aggregate=codes.map(condition=>{
+    const {median_ms:pooled_median_ms,...pooled}=stats(complete.filter(t=>t.condition===condition));
+    const rows=summaries.filter(r=>r.status==='complete'&&r.condition===condition);
+    const medians=rows.map(r=>r.median_ms).filter(v=>v!=='');
+    // Subtract within each session first to preserve the paired study design.
+    const changes=rows.map(r=>r.median_change_ms).filter(v=>v!=='');
+    return {
+      condition,...pooled,pooled_median_ms,
+      median_ms:median(medians),median_count:medians.length,
+      paired_change_ms:median(changes),paired_count:changes.length
+    };
+  });
   return {participants,trials,summaries,aggregate};
 }
 // Localize at export time only. Preserve action names, condition codes and raw measurements.

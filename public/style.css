@@ -53,6 +53,10 @@ input[type=password]{width:100%;border:1px solid #d0daee;border-radius:10px;padd
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;color:var(--text)}
 .stats h1{margin-top:8px;color:var(--ink)}
 .dashboard p{font-size:14px;margin:8px 0 16px}
+.timings :is(td,th):not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.pooled{margin-bottom:16px;font-size:14px}
+.pooled summary{cursor:pointer;color:var(--blue);font-weight:600}
+.pooled[open] summary{margin-bottom:10px}
 .scroll{overflow:auto}
 table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;text-align:left}
 td,th{padding:13px 11px;border-bottom:1px solid var(--line)}

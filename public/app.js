@@ -372,14 +372,23 @@ function dashboard({participants,aggregate}){
   header(-1);
   const complete=participants.filter(p=>p.status==='complete');
   const unit=(v,s)=>v===''?'—':v+s;
+  const ms=new Intl.NumberFormat('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const time=v=>v===''?'—':ms.format(v);
+  const change=v=>v>0?'+'+time(v):time(v);
+  const conditionLabel=a=>`<span class="swatch" style="background:${paint(conditions[a.condition].strength)}"></span> ${a.condition} · ${conditions[a.condition].label}`;
   page.innerHTML=`<section class="dashboard">
     <div class="spread"><h1>ผลการทดลอง</h1><div class="actions">${button('refresh','โหลดข้อมูลใหม่','secondary')}${button('demo','ดูตัวอย่างการทดลอง '+icon('arrow'))}</div></div>
     <div class="stats">${[['ทำครบแล้ว',complete.length],['อยู่ระหว่างทำ',participants.length-complete.length],['จำนวนข้อที่บันทึกแล้ว',participants.reduce((sum,s)=>sum+s.count,0)]].map(([label,value])=>`<div class="card">${label}<h1>${value}</h1></div>`).join('')}</div>
     <div class="card"><h2>ผลของการเน้นปุ่มด้วยสี</h2>
-      <p>แสดงเฉพาะผู้ที่ทำครบแล้ว การคำนวณเวลาไม่รวมข้อที่ถูกรบกวน ค่าผลต่างติดลบหมายถึงค้นหาได้เร็วกว่ารูปแบบอ้างอิง</p>
-      <div class="scroll"><table><thead><tr><th>รูปแบบ</th><th>จำนวนข้อ</th><th>คลิกแรกถูก</th><th>คลิกผิด</th><th>มัธยฐาน</th><th>ค่าเฉลี่ย</th><th>ผลต่างจาก A</th></tr></thead>
-      <tbody>${aggregate.map(a=>`<tr><td><span class="swatch" style="background:${paint(conditions[a.condition].strength)}"></span> ${a.condition} · ${conditions[a.condition].label}</td><td>${a.trials}</td><td>${unit(a.first_click_accuracy_pct,'%')}</td><td>${a.misclicks}</td><td>${unit(a.median_ms,' มิลลิวินาที')}</td><td>${unit(a.mean_ms,' มิลลิวินาที')}</td><td>${a.condition==='A'?'อ้างอิง':unit(a.paired_change_ms,' มิลลิวินาที')}</td></tr>`).join('')}</tbody></table></div>
-      <p>ผลต่างจาก A คือค่าเฉลี่ยของผลต่างระหว่างเวลามัธยฐานของแต่ละรูปแบบกับรูปแบบ A โดยคำนวณแยกแต่ละคนก่อน ส่วนคอลัมน์อื่นใช้ข้อมูลรวมทุกข้อ</p>
+      <p>เฉพาะผู้ที่ทำครบแล้ว เวลามีหน่วยเป็นมิลลิวินาทีและไม่รวมข้อที่ถูกรบกวน ผลต่างติดลบหมายถึงเร็วกว่า A ผลต่างเป็นบวกหมายถึงช้ากว่า A</p>
+      <div class="scroll"><table class="timings"><thead><tr><th>รูปแบบ</th><th>มัธยฐานเวลา</th><th>มัธยฐานผลต่างจาก A</th><th>จำนวนคู่</th><th>จำนวนข้อ</th><th>คลิกแรกถูก</th><th>คลิกผิด</th></tr></thead>
+      <tbody>${aggregate.map(a=>`<tr><td>${conditionLabel(a)}</td><td><b>${time(a.median_ms)}</b></td><td>${a.condition==='A'?'อ้างอิง':change(a.paired_change_ms)}</td><td>${a.condition==='A'?'—':a.paired_count}</td><td>${a.trials}</td><td>${unit(a.first_click_accuracy_pct,'%')}</td><td>${a.misclicks}</td></tr>`).join('')}</tbody></table></div>
+      <p><b>มัธยฐานเวลา</b> คำนวณเวลามัธยฐานของแต่ละคนก่อน แล้วหามัธยฐานของคนทั้งกลุ่ม<br>
+      <b>มัธยฐานผลต่างจาก A</b> เช่น สำหรับ B ให้คำนวณมัธยฐาน B ลบมัธยฐาน A ทีละคน แล้วหามัธยฐานของผลต่างเฉพาะคนที่มีเวลาครบทั้งคู่ ค่านี้จึงอาจต่างจากการลบมัธยฐานของทั้งกลุ่มสองแถว</p>
+      <details class="pooled"><summary>ดูค่าเฉลี่ยและมัธยฐานเมื่อรวมทุกข้อที่ใช้วัดเวลาได้</summary>
+        <div class="scroll"><table class="timings"><thead><tr><th>รูปแบบ</th><th>ผู้ที่มีข้อมูลเวลา</th><th>ข้อที่ใช้วัดเวลา</th><th>ข้อที่ถูกรบกวน</th><th>มัธยฐาน (ms)</th><th>ค่าเฉลี่ย (ms)</th></tr></thead>
+        <tbody>${aggregate.map(a=>`<tr><td>${conditionLabel(a)}</td><td>${a.median_count}</td><td>${a.valid_times}</td><td>${a.interrupted_count}</td><td>${time(a.pooled_median_ms)}</td><td>${time(a.mean_ms)}</td></tr>`).join('')}</tbody></table></div>
+      </details>
       <div class="lures">${aggregate.filter(a=>conditions[a.condition].relevance==='irrelevant').map(a=>`<div><b>เฉดสีต่างกัน${conditions[a.condition].strength==='low'?'น้อย':'มาก'}</b> · คลิกปุ่มลวงเป็นปุ่มแรก <strong>${unit(a.distractor_first_pct,'%')}</strong></div>`).join('')}</div>
     </div>
     <div class="card"><h2>การถ่วงดุลลำดับการทดลอง</h2><p>จำนวนผู้ที่ทำครบแล้ว / จำนวนผู้ที่ได้รับแต่ละลำดับใน 5 ข้อแรก แต่ละรอบมีครบทั้ง 5 รูปแบบ รูปแบบละ 2 ข้อ</p>

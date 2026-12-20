@@ -10,6 +10,48 @@ import { report } from '../results.js';
 import { orders, codes, actions, allocate, newSession, makePractice, example, colorAt, ratingsFor, recordRating } from '../public/study.js';
 
 const row=p=>Math.floor(p/4), col=p=>p%4;
+function timedSession(id,values,status='complete'){
+  const s=newSession(id,orders[0]);
+  s.status=status;
+  const indices=Object.fromEntries(codes.map(c=>[c,0]));
+  s.answers=s.plan.map(({condition,slot})=>{
+    const ms=values[condition]?.[indices[condition]++];
+    return {events:[[slot,ms??9000]],interrupted:ms===undefined};
+  });
+  return s;
+}
+test('Group medians and paired median changes use one value per completed session',()=>{
+  const sessions=[
+    timedSession('one',{A:[100,101],B:[150,151]}),
+    timedSession('two',{A:[200],B:[200]}),
+    timedSession('three',{A:[500],B:[100,101,102]}),
+    timedSession('partial',{A:[4000],B:[100]},'active')
+  ];
+  const {aggregate:[a,b],summaries}=report(sessions);
+  assert.equal(a.median_ms,200);
+  assert.equal(b.median_ms,150.5);
+  assert.equal(b.pooled_median_ms,126);
+  assert.equal(b.valid_times,6);
+  assert.equal(b.paired_count,3);
+  assert.equal(b.paired_change_ms,0); // median of +50, 0, -399
+  assert.deepEqual(summaries.filter(r=>r.condition==='B').map(r=>r.median_change_ms),[50,0,-399,-3900]);
+});
+test('Missing A leaves a valid condition time but no pair, with no rounding of half-ms differences',()=>{
+  const {aggregate:[a,b,c,d]}=report([
+    timedSession('one',{A:[100,101],B:[50]}),
+    timedSession('two',{A:[500],B:[400]}),
+    timedSession('three',{B:[900],C:[300]})
+  ]);
+  assert.equal(a.median_ms,300.25);
+  assert.equal(b.median_count,3);
+  assert.equal(b.paired_count,2);
+  assert.equal(b.paired_change_ms,-75.25);
+  assert.equal(c.median_ms,300);
+  assert.equal(c.paired_count,0);
+  assert.equal(c.paired_change_ms,'');
+  assert.equal(d.median_ms,'');
+  assert.equal(d.pooled_median_ms,'');
+});
 const separation=t=>Math.abs(row(t.slot)-row(t.highlight))*10+Math.abs(col(t.slot)-col(t.highlight));
 const offsets=p=>Math.abs(row(p)-1.5)*10+Math.abs(col(p)-1.5);
 function checkPositions(cells){
