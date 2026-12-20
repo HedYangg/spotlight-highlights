@@ -10,16 +10,15 @@ function median(values){
   return (sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2;
 }
 function stats(rows){
-  const valid=rows.filter(t=>!t.interrupted);
-  const times=valid.map(t=>t.completion_ms);
-  const n=times.length;
+  // Interruption flags describe a subset of the recorded times, not exclusions.
+  const times=rows.map(t=>t.completion_ms);
   const irrelevant=rows.filter(t=>t.relevance==='irrelevant');
   return {
-    trials:rows.length, valid_times:n, interrupted_count:rows.length-n,
+    trials:rows.length, valid_times:times.length, interrupted_count:rows.filter(t=>t.interrupted).length,
     first_click_accuracy_pct:mean(rows.map(t=>100*t.first_correct)),
     distractor_first_pct:mean(irrelevant.map(t=>100*t.first_highlight)),
     misclicks:rows.reduce((sum,t)=>sum+t.misclicks,0),
-    mean_first_ms:mean(valid.map(t=>t.first_ms)), mean_ms:mean(times), median_ms:median(times)
+    mean_first_ms:mean(rows.map(t=>t.first_ms)), mean_ms:mean(times), median_ms:median(times)
   };
 }
 function describe(condition){

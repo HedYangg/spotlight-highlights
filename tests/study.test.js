@@ -14,12 +14,32 @@ function timedSession(id,values,status='complete'){
   const s=newSession(id,orders[0]);
   s.status=status;
   const indices=Object.fromEntries(codes.map(c=>[c,0]));
-  s.answers=s.plan.map(({condition,slot})=>{
+  s.answers=[];
+  s.plan=s.plan.filter(({condition,slot})=>{
     const ms=values[condition]?.[indices[condition]++];
-    return {events:[[slot,ms??9000]],interrupted:ms===undefined};
+    if(ms===undefined)return false;
+    s.answers.push({events:[[slot,ms]],interrupted:false});
+    return true;
   });
   return s;
 }
+test('Flagged trials count in timing, charts and paired changes while retaining their flags',()=>{
+  const s=timedSession('one',{A:[100,300],B:[250,450]});
+  s.answers.forEach((answer,i)=>{
+    answer.interrupted=s.plan[i].condition==='B'||answer.events[0][1]===300;
+  });
+  const {trials,participants,summaries,aggregate:[a,b]}=report([s]);
+  assert.equal(trials.filter(t=>t.interrupted).length,3);
+  assert.equal(a.valid_times,2);
+  assert.equal(a.interrupted_count,1);
+  assert.equal(a.mean_first_ms,200);
+  assert.equal(a.median_ms,200);
+  assert.equal(b.interrupted_count,2);
+  assert.equal(b.pooled_median_ms,350);
+  assert.equal(b.paired_change_ms,150);
+  assert.equal(participants[0].medians.B,350);
+  assert.equal(summaries.find(r=>r.condition==='B').median_change_ms,150);
+});
 test('Group medians and paired median changes use one value per completed session',()=>{
   const sessions=[
     timedSession('one',{A:[100,101],B:[150,151]}),
@@ -179,7 +199,8 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
     assert.equal(a.misclicks,irrelevant?24:12);
     assert.equal(a.first_click_accuracy_pct,irrelevant?75:87.5);
     assert.equal(a.distractor_first_pct,irrelevant?25:'');
-    assert.equal(a.mean_ms,a.median_ms);
+    assert.equal(a.valid_times,96);
+    assert.equal(a.mean_ms,(7*a.median_ms+9000)/8);
     assert.equal(a.interrupted_count,12);
     assert.equal(a.paired_change_ms,{A:0,B:-100,C:150,D:-350,E:400}[a.condition]);
   }

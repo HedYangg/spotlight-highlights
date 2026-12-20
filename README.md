@@ -70,7 +70,7 @@ Higher scores indicate more of each attribute. A 5 for ease means the participan
 
 ## Participant timing chart
 
-In the researcher dashboard, **เวลาค้นหารายบุคคล** plots one median completion time per completed session and condition, in milliseconds. A–E are the five designs in code order, independent of the order participants saw. Teal lines show individual sessions and purple diamonds show the group median. Interrupted trials are excluded. An entirely missing time leaves a gap.
+In the researcher dashboard, **เวลาค้นหารายบุคคล** plots one median completion time per completed session and condition, in milliseconds. A–E are the five designs in code order, independent of the order participants saw. Teal lines show individual sessions and purple diamonds show the group median. Every recorded time contributes, including flagged trials. An entirely missing time leaves a gap.
 
 Use **มุมมอง** to see all lines together, compare separate plots on a common scale, or highlight one ID. **บันทึกกราฟ (PNG)** saves the current view locally. The expandable table gives the exact values. Individual views and panels contain session IDs, so keep those exports private.
 
@@ -85,7 +85,7 @@ One row per completed task. **study** is highlight-v4 for the five-point questio
 - **condition**, **strength**, **relevance** and **delta_deg** identify the design. **target** names the requested action. **highlight_action**, **highlight_row**, **highlight_column**, **highlight_hue** and **first_highlight** are blank for A.
 - **first_ms** measures time to the first action-button click. **completion_ms** measures time to the correct click, including corrections. Timers use the browser performance clock from the frame that reveals the grid, rounded to milliseconds. Prompt reading, server saves and breaks are excluded.
 - **first_choice** names the initial action. **first_correct** and **first_highlight** are binary indicators. On C and E, a 1 for **first_highlight** indicates a first click on the highlighted distractor. **misclicks** counts wrong action-button clicks. **clicks** lists action names and elapsed times separated by vertical bars. Empty-space clicks are ignored.
-- **interrupted** is 1 for focus loss, visibility changes, resizing, the exit prompt or re-exposure after reload during the search. Reloading discards unsaved clicks on the unfinished trial. Timing summaries omit interrupted trials. Accuracy and misclicks include them.
+- **interrupted** is 1 for focus loss, visibility changes, resizing, the exit prompt or re-exposure after reload during the search. Reloading discards unsaved clicks on the unfinished trial. The flag is recorded for reference. Timing, accuracy and misclick summaries include every answered trial.
 - **start_input**, **viewport_w**, **viewport_h** and **start_distance_px** give input method, viewport dimensions and distance from the start click to target center in CSS pixels. Keyboard starts use the center of Start. Timestamps are in UTC.
 
 ### Summary CSV
@@ -96,7 +96,7 @@ Filter by **study** and **rating_max** before analyzing questionnaire responses.
 
 The dashboard uses completed sessions only. The main time column is the median of participants’ condition medians. The change column is the median of their paired differences from A. For example, for B, compute B minus A separately for each participant and take the median of those differences. This can differ from subtracting the displayed group medians. To reproduce these columns in the summary CSV, filter by completed status and condition, then take the median of each of `median_ms` and `median_change_ms`, ignoring blanks and retaining zeroes. The pair count includes only participants with valid times in both conditions.
 
-The expandable table shows the pooled median and mean across uninterrupted trials, with valid and interrupted counts. Accuracy and misclicks still include all completed trials. For the 2 × 2 comparison, use B, C, D and E. Keep A as the additional reference. For example, compare each participant’s E minus C time change with D minus B to measure whether stronger highlights have different effects when they point to the wrong versus right action. Review first-click accuracy alongside speed.
+The expandable table shows the pooled median and mean across all trials from completed sessions. **valid_times** counts all included times. **interrupted_count** is a subset of this count. For the 2 × 2 comparison, use B, C, D and E. Keep A as the additional reference. For example, compare each participant’s E minus C time change with D minus B to measure whether stronger highlights have different effects when they point to the wrong versus right action. Review first-click accuracy alongside speed.
 
 ## Maintenance
 

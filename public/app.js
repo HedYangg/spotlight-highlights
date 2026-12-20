@@ -380,13 +380,13 @@ function dashboard({participants,aggregate}){
     <div class="spread"><h1>ผลการทดลอง</h1><div class="actions">${button('refresh','โหลดข้อมูลใหม่','secondary')}${button('demo','ดูตัวอย่างการทดลอง '+icon('arrow'))}</div></div>
     <div class="stats">${[['ทำครบแล้ว',complete.length],['อยู่ระหว่างทำ',participants.length-complete.length],['จำนวนข้อที่บันทึกแล้ว',participants.reduce((sum,s)=>sum+s.count,0)]].map(([label,value])=>`<div class="card">${label}<h1>${value}</h1></div>`).join('')}</div>
     <div class="card"><h2>ผลของการเน้นปุ่มด้วยสี</h2>
-      <p>เฉพาะผู้ที่ทำครบแล้ว เวลามีหน่วยเป็นมิลลิวินาทีและไม่รวมข้อที่ถูกรบกวน ผลต่างติดลบหมายถึงเร็วกว่า A ผลต่างเป็นบวกหมายถึงช้ากว่า A</p>
+      <p>คำนวณจากทุกข้อของผู้ที่ทำครบแล้ว เวลามีหน่วยเป็นมิลลิวินาที ผลต่างติดลบหมายถึงเร็วกว่า A ผลต่างเป็นบวกหมายถึงช้ากว่า A</p>
       <div class="scroll"><table class="timings"><thead><tr><th>รูปแบบ</th><th>มัธยฐานเวลา</th><th>มัธยฐานผลต่างจาก A</th><th>จำนวนคู่</th><th>จำนวนข้อ</th><th>คลิกแรกถูก</th><th>คลิกผิด</th></tr></thead>
       <tbody>${aggregate.map(a=>`<tr><td>${conditionLabel(a)}</td><td><b>${time(a.median_ms)}</b></td><td>${a.condition==='A'?'อ้างอิง':change(a.paired_change_ms)}</td><td>${a.condition==='A'?'—':a.paired_count}</td><td>${a.trials}</td><td>${unit(a.first_click_accuracy_pct,'%')}</td><td>${a.misclicks}</td></tr>`).join('')}</tbody></table></div>
       <p><b>มัธยฐานเวลา</b> คำนวณเวลามัธยฐานของแต่ละคนก่อน แล้วหามัธยฐานของคนทั้งกลุ่ม<br>
       <b>มัธยฐานผลต่างจาก A</b> เช่น สำหรับ B ให้คำนวณมัธยฐาน B ลบมัธยฐาน A ทีละคน แล้วหามัธยฐานของผลต่างเฉพาะคนที่มีเวลาครบทั้งคู่ ค่านี้จึงอาจต่างจากการลบมัธยฐานของทั้งกลุ่มสองแถว</p>
-      <details class="pooled"><summary>ดูค่าเฉลี่ยและมัธยฐานเมื่อรวมทุกข้อที่ใช้วัดเวลาได้</summary>
-        <div class="scroll"><table class="timings"><thead><tr><th>รูปแบบ</th><th>ผู้ที่มีข้อมูลเวลา</th><th>ข้อที่ใช้วัดเวลา</th><th>ข้อที่ถูกรบกวน</th><th>มัธยฐาน (ms)</th><th>ค่าเฉลี่ย (ms)</th></tr></thead>
+      <details class="pooled"><summary>ดูค่าเฉลี่ยและมัธยฐานเมื่อรวมเวลาทุกข้อ</summary>
+        <div class="scroll"><table class="timings"><thead><tr><th>รูปแบบ</th><th>ผู้ที่มีข้อมูลเวลา</th><th>ข้อที่ใช้คำนวณ</th><th>ในจำนวนนี้มีการขัดจังหวะ</th><th>มัธยฐาน (ms)</th><th>ค่าเฉลี่ย (ms)</th></tr></thead>
         <tbody>${aggregate.map(a=>`<tr><td>${conditionLabel(a)}</td><td>${a.median_count}</td><td>${a.valid_times}</td><td>${a.interrupted_count}</td><td>${time(a.pooled_median_ms)}</td><td>${time(a.mean_ms)}</td></tr>`).join('')}</tbody></table></div>
       </details>
       <div class="lures">${aggregate.filter(a=>conditions[a.condition].relevance==='irrelevant').map(a=>`<div><b>เฉดสีต่างกัน${conditions[a.condition].strength==='low'?'น้อย':'มาก'}</b> · คลิกปุ่มลวงเป็นปุ่มแรก <strong>${unit(a.distractor_first_pct,'%')}</strong></div>`).join('')}</div>
@@ -396,7 +396,7 @@ function dashboard({participants,aggregate}){
         ${complete.length?`<div class="actions"><label class="export-language">มุมมอง<select id="chartView"><option value="all">รวมทุกคน</option><option value="panels">แยกกราฟรายคน</option></select></label>
         ${button('saveChart',icon('download')+'บันทึกกราฟ (PNG)','secondary')}</div>`:''}
       </div>
-      ${complete.length?`<p>แต่ละจุดแสดงเวลามัธยฐานต่อคนในแต่ละรูปแบบ เฉพาะผู้ที่ทำครบแล้วและตัดข้อที่ถูกรบกวนออก เรียงตามรูปแบบ A–E โดยลำดับที่แต่ละคนทำจริงอาจต่างกัน</p>
+      ${complete.length?`<p>แต่ละจุดแสดงเวลามัธยฐานจากทุกข้อของผู้ที่ทำครบแล้วแต่ละคนในแต่ละรูปแบบ เรียงตามรูปแบบ A–E โดยลำดับที่แต่ละคนทำจริงอาจต่างกัน</p>
         <div class="scroll"><canvas id="timeChart" role="img" aria-label="เวลามัธยฐานในการค้นหาปุ่มแต่ละรูปแบบ ดูตัวเลขในตารางด้านล่าง"></canvas></div>
         <div id="chartStatus" role="status"></div>
         <details class="pooled"><summary>ดูเวลามัธยฐานรายคน (มิลลิวินาที)</summary>
