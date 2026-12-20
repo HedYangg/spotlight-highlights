@@ -39,7 +39,9 @@ export function report(sessions){
     const rating_max=s.version==='highlight-v2'?7:ratingScale.at(-1);
     const base={study:s.version,participant:s.id,status:s.status,cohort:s.cohort,order:s.order,
       sequence:s.plan.map(t=>t.condition).join(''),started_utc:s.started,finished_utc:s.finished};
-    participants.push({...base,count:s.answers.length,rated:Object.keys(s.feedback).length,rating_max});
+    const participant={...base,count:s.answers.length,rated:Object.keys(s.feedback).length,rating_max};
+    if(s.status==='complete')participant.medians={};
+    participants.push(participant);
     const rows=s.answers.map((a,index)=>{
       const t=s.plan[index];
       const {condition,target,slot,buttons,highlight}=t;
@@ -60,6 +62,7 @@ export function report(sessions){
     const baseline=stats(rows.filter(r=>r.condition==='A')).median_ms;
     for(const condition of codes){
       const summary={...base,...describe(condition),...stats(rows.filter(r=>r.condition===condition))};
+      if(participant.medians)participant.medians[condition]=summary.median_ms;
       summary.median_change_ms=baseline===''||summary.median_ms===''?'':summary.median_ms-baseline;
       summary.rating_position=s.order.indexOf(condition)+1;
       summary.rating_max=rating_max;

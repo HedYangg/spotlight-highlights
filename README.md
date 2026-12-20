@@ -68,6 +68,12 @@ Each of the five designs shows a fixed example with **Export** as the requested 
 
 Higher scores indicate more of each attribute. A 5 for ease means the participant found the button very easy to locate. A blank score can indicate a skipped item, an unsubmitted page or a question absent from that version.
 
+## Participant timing chart
+
+In the researcher dashboard, **เวลาค้นหารายบุคคล** plots one median completion time per completed session and condition, in milliseconds. A–E are the five designs in code order, independent of the order participants saw. Teal lines show individual sessions and purple diamonds show the group median. Interrupted trials are excluded. An entirely missing time leaves a gap.
+
+Use **มุมมอง** to see all lines together, compare separate plots on a common scale, or highlight one ID. **บันทึกกราฟ (PNG)** saves the current view locally. The expandable table gives the exact values. Individual views and panels contain session IDs, so keep those exports private.
+
 ## CSV guide
 
 The dashboard defaults to Thai headers and category labels. Choose **อังกฤษ** under **ภาษาในไฟล์** to export the original column names documented below for analysis. Action names remain in English in both formats. Both files contain partial and completed sessions. Filter by **status = complete** for a complete-session analysis. Incomplete survey responses produce blank scores. Use **participant** to link repeated observations. Twelve participants yield 480 trial rows and 60 summary rows, with 12 independent participants.

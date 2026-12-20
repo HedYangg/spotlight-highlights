@@ -27,7 +27,14 @@ test('Group medians and paired median changes use one value per completed sessio
     timedSession('three',{A:[500],B:[100,101,102]}),
     timedSession('partial',{A:[4000],B:[100]},'active')
   ];
-  const {aggregate:[a,b],summaries}=report(sessions);
+  const {aggregate:[a,b],summaries,participants}=report(sessions);
+  assert.deepEqual(participants[0].medians,{A:100.5,B:150.5,C:'',D:'',E:''});
+  assert.equal(participants[3].medians,undefined);
+  for(const p of participants.filter(p=>p.status==='complete')){
+    for(const row of summaries.filter(r=>r.participant===p.participant)){
+      assert.equal(p.medians[row.condition],row.median_ms);
+    }
+  }
   assert.equal(a.median_ms,200);
   assert.equal(b.median_ms,150.5);
   assert.equal(b.pooled_median_ms,126);

@@ -391,6 +391,19 @@ function dashboard({participants,aggregate}){
       </details>
       <div class="lures">${aggregate.filter(a=>conditions[a.condition].relevance==='irrelevant').map(a=>`<div><b>เฉดสีต่างกัน${conditions[a.condition].strength==='low'?'น้อย':'มาก'}</b> · คลิกปุ่มลวงเป็นปุ่มแรก <strong>${unit(a.distractor_first_pct,'%')}</strong></div>`).join('')}</div>
     </div>
+    <section class="card chart-panel">
+      <div class="spread"><h2>เวลาค้นหารายบุคคล</h2>
+        ${complete.length?`<div class="actions"><label class="export-language">มุมมอง<select id="chartView"><option value="all">รวมทุกคน</option><option value="panels">แยกกราฟรายคน</option></select></label>
+        ${button('saveChart',icon('download')+'บันทึกกราฟ (PNG)','secondary')}</div>`:''}
+      </div>
+      ${complete.length?`<p>แต่ละจุดแสดงเวลามัธยฐานต่อคนในแต่ละรูปแบบ เฉพาะผู้ที่ทำครบแล้วและตัดข้อที่ถูกรบกวนออก เรียงตามรูปแบบ A–E โดยลำดับที่แต่ละคนทำจริงอาจต่างกัน</p>
+        <div class="scroll"><canvas id="timeChart" role="img" aria-label="เวลามัธยฐานในการค้นหาปุ่มแต่ละรูปแบบ ดูตัวเลขในตารางด้านล่าง"></canvas></div>
+        <div id="chartStatus" role="status"></div>
+        <details class="pooled"><summary>ดูเวลามัธยฐานรายคน (มิลลิวินาที)</summary>
+          <div class="scroll"><table class="timings"><thead><tr><th>รหัส</th>${codes.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+          <tbody>${complete.map(p=>`<tr><td>${p.participant}</td>${codes.map(c=>`<td>${time(p.medians[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        </details>`:'<p>กราฟจะแสดงเมื่อมีผู้ทำการทดลองครบแล้ว</p>'}
+    </section>
     <div class="card"><h2>การถ่วงดุลลำดับการทดลอง</h2><p>จำนวนผู้ที่ทำครบแล้ว / จำนวนผู้ที่ได้รับแต่ละลำดับใน 5 ข้อแรก แต่ละรอบมีครบทั้ง 5 รูปแบบ รูปแบบละ 2 ข้อ</p>
     <div class="sequences">${orders.map(o=>`<div><b>${[...o].join(' ')}</b> ${complete.filter(p=>p.order===o).length} / ${participants.filter(p=>p.order===o).length}</div>`).join('')}</div></div>
     <div class="card"><div class="spread"><h2>ข้อมูลผู้เข้าร่วม</h2><div class="actions">
@@ -401,6 +414,13 @@ function dashboard({participants,aggregate}){
       ${participants.slice().reverse().map(p=>`<tr><td>${p.participant}</td><td>${new Date(p.started_utc).toLocaleString('th-TH')}</td><td>${p.order}</td><td>${p.count}/${total}</td><td>${p.rated}/${codes.length}</td><td>1–${p.rating_max}</td><td>${p.status==='complete'?'ทำครบแล้ว':'อยู่ระหว่างทำ'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">ยังไม่มีผู้เข้าร่วม คุณลองดูตัวอย่างการทดลองได้โดยไม่บันทึกข้อมูล</div>'}
     </div><p role="alert"></p>
   </section>`;
+  if(complete.length){
+    const panel=$('.chart-panel');
+    panel.querySelector('#saveChart').disabled=true;
+    import('./timing-chart.js').then(({mountChart})=>{
+      if(panel.isConnected)mountChart(panel,complete,aggregate);
+    }).catch(()=>{panel.querySelector('#chartStatus').textContent='โหลดกราฟไม่สำเร็จ โปรดโหลดข้อมูลใหม่'});
+  }
   bind('demo',()=>location.assign('/?preview'));
   bind('refresh',async()=>{
     try{dashboard(await api('results',{key:adminKey}))}

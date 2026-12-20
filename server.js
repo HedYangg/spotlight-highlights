@@ -9,7 +9,8 @@ import { report, csv } from './results.js';
 
 const files = {
   '/': 'text/html; charset=utf-8', '/style.css': 'text/css', '/app.js': 'text/javascript',
-  '/study.js': 'text/javascript', '/grid.svg': 'image/svg+xml', '/logo.svg': 'image/svg+xml',
+  '/study.js': 'text/javascript', '/timing-chart.js': 'text/javascript',
+  '/grid.svg': 'image/svg+xml', '/logo.svg': 'image/svg+xml',
   '/dm-sans-latin-wght-normal.woff2': 'font/woff2',
   '/noto-sans-thai-thai-wght-normal.woff2': 'font/woff2'
 };
