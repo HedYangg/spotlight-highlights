@@ -198,8 +198,8 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
   const [questionnaire]=questionnaires;
   assert.equal(questionnaire.ratingMax,5);
   assert.equal(questionnaire.responses.length,60);
-  assert.deepEqual(questionnaire.items.find(i=>i.key==='ease').byCondition.E,{median:5,count:12});
-  assert.deepEqual(questionnaire.items.find(i=>i.key==='distraction').byCondition.E,{median:'',count:0});
+  assert.deepEqual(questionnaire.items.find(i=>i.key==='ease').byCondition.E,{median:5,mean:5,sd:0,count:12});
+  assert.deepEqual(questionnaire.items.find(i=>i.key==='distraction').byCondition.E,{median:'',mean:'',sd:'',count:0});
   for(const a of aggregate){
     const irrelevant='CE'.includes(a.condition);
     assert.equal(a.trials,96);

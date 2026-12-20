@@ -9,6 +9,14 @@ function median(values){
   const sorted=values.toSorted((a,b)=>a-b);
   return (sorted[Math.floor((n-1)/2)]+sorted[Math.floor(n/2)])/2;
 }
+function ratingStats(scores){
+  const count=scores.length;
+  if(!count)return {median:'',mean:'',sd:'',count};
+  const average=scores.reduce((sum,score)=>sum+score,0)/count;
+  const squares=scores.reduce((sum,score)=>sum+(score-average)**2,0);
+  const sd=count>1?+Math.sqrt(squares/(count-1)).toFixed(2):'';
+  return {median:median(scores),mean:+average.toFixed(2),sd,count};
+}
 function stats(rows){
   // Interruption flags describe a subset of the recorded times, not exclusions.
   const times=rows.map(t=>t.completion_ms);
@@ -102,7 +110,7 @@ export function researcherResults({participants,trials,summaries,aggregate}){
       const byCondition=Object.fromEntries(codes.map(condition=>{
         const scores=rows.filter(r=>r.condition===condition)
           .map(r=>r[key]).filter(score=>Number.isInteger(score)&&score>=1&&score<=ratingMax);
-        return [condition,{median:median(scores),count:scores.length}];
+        return [condition,ratingStats(scores)];
       }));
       return {key,label,byCondition};
     });

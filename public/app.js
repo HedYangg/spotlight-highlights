@@ -373,11 +373,12 @@ const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&l
 function renderQuestionnaire(panel,{items,responses,ratingMax,count}){
   const filter=panel.querySelector('#ratingCondition');
   const display=value=>value===''?'—':escapeText(value);
-  panel.querySelector('.ratings-summary').innerHTML=`<p>ผู้ทำครบ ${count} คน · มาตราส่วน 1–${ratingMax} · แต่ละช่องแสดงมัธยฐานและจำนวนคำตอบ</p>
+  const decimal=value=>Number.isFinite(value)?value.toFixed(2):'—';
+  panel.querySelector('.ratings-summary').innerHTML=`<p>ผู้ทำครบ ${count} คน · มาตราส่วน 1–${ratingMax} · แสดงค่าเฉลี่ย (SD) และจำนวนคำตอบ</p>
     <div class="scroll"><table><thead><tr><th scope="col">คำถาม</th>${codes.map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>
     ${items.map(item=>`<tr><th scope="row">${escapeText(item.label)}</th>${codes.map(c=>{
       const score=item.byCondition[c];
-      return `<td><strong>${display(score.median)}</strong><small>${score.count} คำตอบ</small></td>`;
+      return `<td><strong>${decimal(score.mean)}</strong> (${decimal(score.sd)})<small>${score.count} คำตอบ</small></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>`;
   panel.querySelector('.rating-head').innerHTML=`<tr><th scope="col">รหัส</th>${items.map(item=>`<th scope="col">${escapeText(item.label)}</th>`).join('')}</tr>`;
   function renderResponses(){
