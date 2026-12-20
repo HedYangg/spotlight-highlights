@@ -368,7 +368,26 @@ function login(){
     } catch(e){$('dialog [role=alert]').textContent=e.status?e.message:'โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต'}
   };
 }
-function dashboard({participants,aggregate}){
+const escapeText=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+function renderQuestionnaire(panel,{items,responses,ratingMax,count}){
+  const filter=panel.querySelector('#ratingCondition');
+  const display=value=>value===''?'—':escapeText(value);
+  panel.querySelector('.ratings-summary').innerHTML=`<p>ผู้ทำครบ ${count} คน · มาตราส่วน 1–${ratingMax} · แต่ละช่องแสดงมัธยฐานและจำนวนคำตอบ</p>
+    <div class="scroll"><table><thead><tr><th scope="col">คำถาม</th>${codes.map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>
+    ${items.map(item=>`<tr><th scope="row">${escapeText(item.label)}</th>${codes.map(c=>{
+      const score=item.byCondition[c];
+      return `<td><strong>${display(score.median)}</strong><small>${score.count} คำตอบ</small></td>`;
+    }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  panel.querySelector('.rating-head').innerHTML=`<tr><th scope="col">รหัส</th>${items.map(item=>`<th scope="col">${escapeText(item.label)}</th>`).join('')}</tr>`;
+  function renderResponses(){
+    panel.querySelector('.rating-rows').innerHTML=responses.filter(r=>r.condition===filter.value)
+      .map(r=>`<tr><th scope="row">${escapeText(r.participant)}</th>${r.scores.map(score=>`<td>${display(score)}</td>`).join('')}</tr>`).join('');
+  }
+  filter.onchange=renderResponses;
+  renderResponses();
+}
+function dashboard({participants,aggregate,trialTimes=[],questionnaires=[]}){
   header(-1);
   const complete=participants.filter(p=>p.status==='complete');
   const unit=(v,s)=>v===''?'—':v+s;
@@ -377,7 +396,7 @@ function dashboard({participants,aggregate}){
   const change=v=>v>0?'+'+time(v):time(v);
   const conditionLabel=a=>`<span class="swatch" style="background:${paint(conditions[a.condition].strength)}"></span> ${a.condition} · ${conditions[a.condition].label}`;
   page.innerHTML=`<section class="dashboard">
-    <div class="spread"><h1>ผลการทดลอง</h1><div class="actions">${button('refresh','โหลดข้อมูลใหม่','secondary')}${button('demo','ดูตัวอย่างการทดลอง '+icon('arrow'))}</div></div>
+    <div class="spread"><h1>ผลการทดลอง</h1><div class="actions"><a class="jump-link" href="#questionnaireResults">ผลแบบประเมิน</a>${button('refresh','โหลดข้อมูลใหม่','secondary')}${button('demo','ดูตัวอย่างการทดลอง '+icon('arrow'))}</div></div>
     <div class="stats">${[['ทำครบแล้ว',complete.length],['อยู่ระหว่างทำ',participants.length-complete.length],['จำนวนข้อที่บันทึกแล้ว',participants.reduce((sum,s)=>sum+s.count,0)]].map(([label,value])=>`<div class="card">${label}<h1>${value}</h1></div>`).join('')}</div>
     <div class="card"><h2>ผลของการเน้นปุ่มด้วยสี</h2>
       <p>คำนวณจากทุกข้อของผู้ที่ทำครบแล้ว เวลามีหน่วยเป็นมิลลิวินาที ผลต่างติดลบหมายถึงเร็วกว่า A ผลต่างเป็นบวกหมายถึงช้ากว่า A</p>
@@ -393,16 +412,31 @@ function dashboard({participants,aggregate}){
     </div>
     <section class="card chart-panel">
       <div class="spread"><h2>เวลาค้นหารายบุคคล</h2>
-        ${complete.length?`<div class="actions"><label class="export-language">มุมมอง<select id="chartView"><option value="all">รวมทุกคน</option><option value="panels">แยกกราฟรายคน</option></select></label>
+        ${complete.length?`<div class="actions"><label class="export-language">มุมมอง<select id="chartView"><option value="all">รวมทุกคน</option><option value="panels">แยกกราฟรายคน</option>${trialTimes.length?'<option value="trials">เวลารายข้อ</option>':''}</select></label>
         ${button('saveChart',icon('download')+'บันทึกกราฟ (PNG)','secondary')}</div>`:''}
       </div>
-      ${complete.length?`<p>แต่ละจุดแสดงเวลามัธยฐานจากทุกข้อของผู้ที่ทำครบแล้วแต่ละคนในแต่ละรูปแบบ เรียงตามรูปแบบ A–E โดยลำดับที่แต่ละคนทำจริงอาจต่างกัน</p>
+      ${complete.length?`<p id="medianChartCaption">แต่ละจุดแสดงเวลามัธยฐานของผู้เข้าร่วมหนึ่งคนในรูปแบบนั้น เลือก “เวลารายข้อ” เพื่อดูเวลาที่บันทึกจริงของแต่ละข้อ</p>
+        <div id="trialChartControls" hidden><p>แต่ละจุดคือเวลาค้นหาของหนึ่งข้อ รวมทุกข้อจากผู้ที่ทำครบแล้ว</p>
+          <label class="export-language">ผู้เข้าร่วม<select id="trialParticipant"><option value="">ทุกคน</option>${complete.map(p=>`<option>${escapeText(p.participant)}</option>`).join('')}</select></label>
+        </div>
         <div class="scroll"><canvas id="timeChart" role="img" aria-label="เวลามัธยฐานในการค้นหาปุ่มแต่ละรูปแบบ ดูตัวเลขในตารางด้านล่าง"></canvas></div>
         <div id="chartStatus" role="status"></div>
-        <details class="pooled"><summary>ดูเวลามัธยฐานรายคน (มิลลิวินาที)</summary>
+        <details class="pooled" id="medianTable"><summary>ดูเวลามัธยฐานรายคน (มิลลิวินาที)</summary>
           <div class="scroll"><table class="timings"><thead><tr><th>รหัส</th>${codes.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
           <tbody>${complete.map(p=>`<tr><td>${p.participant}</td>${codes.map(c=>`<td>${time(p.medians[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        </details>`:'<p>กราฟจะแสดงเมื่อมีผู้ทำการทดลองครบแล้ว</p>'}
+        </details>
+        <div id="trialTable" hidden aria-label="เวลารายข้อ เรียงจากมากไปน้อย">
+          <div class="scroll" tabindex="0"><table><caption>เวลารายข้อ เรียงจากมากไปน้อย</caption><thead><tr><th scope="col">รหัส</th><th scope="col">ข้อที่</th><th scope="col">รูปแบบ</th><th scope="col">ปุ่มเป้าหมาย</th><th scope="col">เวลา (มิลลิวินาที)</th></tr></thead><tbody></tbody></table></div>
+        </div>`:'<p>กราฟจะแสดงเมื่อมีผู้ทำการทดลองครบแล้ว</p>'}
+    </section>
+    <section class="card ratings-panel" id="questionnaireResults">
+      <div class="spread"><h2>ผลแบบประเมิน</h2>
+      ${questionnaires.length>1?`<label class="export-language">รุ่นแบบประเมิน<select id="ratingStudy">${questionnaires.map((q,i)=>`<option value="${i}">${escapeText(q.study)}</option>`).join('')}</select></label>`:''}</div>
+      ${questionnaires.length?`<div class="ratings-summary"></div>
+      <details class="pooled"><summary>ดูคะแนนรายคน</summary>
+        <label class="export-language">รูปแบบ<select id="ratingCondition">${codes.map(c=>`<option value="${c}">${c} · ${conditions[c].label}</option>`).join('')}</select></label>
+        <div class="scroll"><table><thead class="rating-head"></thead><tbody class="rating-rows"></tbody></table></div>
+      </details>`:'<p>ผลจะปรากฏเมื่อมีผู้ทำการทดลองครบแล้ว</p>'}
     </section>
     <div class="card"><h2>การถ่วงดุลลำดับการทดลอง</h2><p>จำนวนผู้ที่ทำครบแล้ว / จำนวนผู้ที่ได้รับแต่ละลำดับใน 5 ข้อแรก แต่ละรอบมีครบทั้ง 5 รูปแบบ รูปแบบละ 2 ข้อ</p>
     <div class="sequences">${orders.map(o=>`<div><b>${[...o].join(' ')}</b> ${complete.filter(p=>p.order===o).length} / ${participants.filter(p=>p.order===o).length}</div>`).join('')}</div></div>
@@ -418,8 +452,14 @@ function dashboard({participants,aggregate}){
     const panel=$('.chart-panel');
     panel.querySelector('#saveChart').disabled=true;
     import('./timing-chart.js').then(({mountChart})=>{
-      if(panel.isConnected)mountChart(panel,complete,aggregate);
+      if(panel.isConnected)mountChart(panel,complete,aggregate,trialTimes);
     }).catch(()=>{panel.querySelector('#chartStatus').textContent='โหลดกราฟไม่สำเร็จ โปรดโหลดข้อมูลใหม่'});
+  }
+  if(questionnaires.length){
+    const panel=$('#questionnaireResults');
+    const select=$('#ratingStudy');
+    renderQuestionnaire(panel,questionnaires[0]);
+    if(select)select.onchange=()=>renderQuestionnaire(panel,questionnaires[Number(select.value)]);
   }
   bind('demo',()=>location.assign('/?preview'));
   bind('refresh',async()=>{

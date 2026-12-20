@@ -101,6 +101,9 @@ test('PostgreSQL schema, 40 tasks, retries, feedback, protected export and withd
   assert.equal(stats.participants.length,2);
   assert.notEqual(stats.participants[0].order,stats.participants[1].order);
   assert.ok(stats.aggregate.every(c=>c.trials===8));
+  assert.equal(stats.trialTimes.length,40);
+  assert.ok(stats.trialTimes.every(t=>t.participant===stats.participants[0].participant));
+  assert.equal(stats.questionnaires[0].responses.length,5);
   assert.equal((await api('save',{token:second,action:{type:'withdraw'}})).body.status,'withdrawn');
   assert.equal((await api('results',{key})).body.participants.length,1);
   for(const [name,n] of [['trials',40],['summaries',5]]){

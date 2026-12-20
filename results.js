@@ -1,4 +1,4 @@
-import { ratings, ratingScale, conditions, palette, colorAt, codes, roundSize } from './public/study.js';
+import { ratings, ratingsFor, ratingScale, conditions, palette, colorAt, codes, roundSize } from './public/study.js';
 
 function mean(values){
   return values.length?+(values.reduce((a,b)=>a+b,0)/values.length).toFixed(2):'';
@@ -85,6 +85,34 @@ export function report(sessions){
     };
   });
   return {participants,trials,summaries,aggregate};
+}
+export function researcherResults({participants,trials,summaries,aggregate}){
+  const trialTimes=trials.filter(t=>t.status==='complete').map(t=>({
+    participant:t.participant, trial:t.trial, condition:t.condition, target:t.target,
+    completion_ms:t.completion_ms
+  }));
+  const completed=summaries.filter(r=>r.status==='complete');
+  const questionnaires=[...new Set(completed.map(r=>r.study))].reverse().map(study=>{
+    const rows=completed.filter(r=>r.study===study);
+    const ratingMax=rows[0].rating_max;
+    const questions=study==='highlight-v2'?
+      {difficulty:ratingsFor('highlight-v3').difficulty,comfort:ratings.comfort,preference:'ความชอบโดยรวม'}:
+      ratingsFor(study);
+    const items=Object.entries(questions).map(([key,label])=>{
+      const byCondition=Object.fromEntries(codes.map(condition=>{
+        const scores=rows.filter(r=>r.condition===condition)
+          .map(r=>r[key]).filter(score=>Number.isInteger(score)&&score>=1&&score<=ratingMax);
+        return [condition,{median:median(scores),count:scores.length}];
+      }));
+      return {key,label,byCondition};
+    });
+    const responses=rows.map(r=>({
+      participant:r.participant,condition:r.condition,
+      scores:items.map(({key})=>r[key]??'')
+    }));
+    return {study,ratingMax,items,responses,count:rows.length/codes.length};
+  });
+  return {participants,aggregate,trialTimes,questionnaires};
 }
 // Localize at export time only. Preserve action names, condition codes and raw measurements.
 const thaiHeaders={

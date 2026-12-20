@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { randomBytes, createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { allocate, newSession, record } from './public/study.js';
-import { report, csv } from './results.js';
+import { report, csv, researcherResults } from './results.js';
 
 const files = {
   '/': 'text/html; charset=utf-8', '/style.css': 'text/css', '/app.js': 'text/javascript',
@@ -47,7 +47,7 @@ export function buildServer(dbPath, admin) {
       if (['/results','/summaries','/trials'].includes(path)) {
         if (!admin || body.key !== admin) return send({error:'โปรดตรวจสอบรหัสผู้วิจัยแล้วลองอีกครั้ง'},403);
         const data = report(all());
-        if (path === '/results') return send({ participants:data.participants, aggregate:data.aggregate });
+        if (path === '/results') return send(researcherResults(data));
         return send(csv(data[path.slice(1)],body.language),200,'text/csv; charset=utf-8');
       }
       if (typeof body.token !== 'string' || !/^[a-f0-9-]{36}$/.test(body.token)) return send({error:'รหัสการทดลองไม่ถูกต้อง'},400);

@@ -61,6 +61,19 @@ input[type=password]{width:100%;border:1px solid #d0daee;border-radius:10px;padd
 .chart-panel canvas.panels{min-width:880px}
 .chart-panel .pooled{margin:14px 0 0}
 .chart-panel .actions{flex-wrap:wrap}
+.dashboard .spread .actions{flex-wrap:wrap}
+.jump-link{color:var(--blue);font-weight:600}
+#trialChartControls{margin-bottom:12px}
+#trialTable .scroll{max-height:340px}
+#trialTable caption{text-align:left;color:var(--text);padding:10px 0;font-weight:600}
+#trialTable thead th{position:sticky;top:0}
+#trialTable td:last-child{font-variant-numeric:tabular-nums}
+.ratings-panel summary{margin-top:14px}
+.ratings-panel details .scroll{margin-top:10px}
+.ratings-panel th{white-space:normal;min-width:98px}
+.ratings-panel .rating-head th:first-child,.ratings-panel .rating-rows th{min-width:66px}
+.ratings-panel td small{display:block;color:var(--text)}
+.ratings-panel td,.ratings-panel th:not(:first-child){text-align:center}
 .scroll{overflow:auto}
 table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px;text-align:left}
 td,th{padding:13px 11px;border-bottom:1px solid var(--line)}

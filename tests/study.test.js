@@ -190,9 +190,16 @@ test('12 complete sessions with 480 answers, 60 summaries, retries, ratings and 
     }
     return result;
   }));
-  const {participants,aggregate}=await post('results',{key});
+  const {participants,aggregate,trialTimes,questionnaires}=await post('results',{key});
   assert.equal(participants.length,12);
   assert.ok(participants.every(p=>p.status==='complete'&&p.count===40&&p.rated===5));
+  assert.equal(trialTimes.length,480);
+  assert.equal(trialTimes.filter(t=>t.completion_ms===9000).length,60);
+  const [questionnaire]=questionnaires;
+  assert.equal(questionnaire.ratingMax,5);
+  assert.equal(questionnaire.responses.length,60);
+  assert.deepEqual(questionnaire.items.find(i=>i.key==='ease').byCondition.E,{median:5,count:12});
+  assert.deepEqual(questionnaire.items.find(i=>i.key==='distraction').byCondition.E,{median:'',count:0});
   for(const a of aggregate){
     const irrelevant='CE'.includes(a.condition);
     assert.equal(a.trials,96);

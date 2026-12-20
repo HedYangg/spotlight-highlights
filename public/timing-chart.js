@@ -6,11 +6,20 @@ const ink='#1e2340', muted='#525f78', purple='#5932c5', teal='#007972', grid='#d
 const fmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const value=v=>Number.isFinite(v)?fmt.format(v):'—';
 
-export function mountChart(panel,people,aggregate){
+function timeScale(max){
+  const magnitude=10**Math.floor(Math.log10(Math.max(1,max/6)));
+  const step=[1,2,5,10].map(n=>n*magnitude).find(v=>v*6>=max);
+  return {step,limit:Math.ceil(Math.max(1,max)/step)*step};
+}
+
+export function mountChart(panel,people,aggregate,trialTimes=[]){
   const select=panel.querySelector('#chartView');
   const canvas=panel.querySelector('canvas');
   const save=panel.querySelector('#saveChart');
   const status=panel.querySelector('#chartStatus');
+  const trialFilter=panel.querySelector('#trialParticipant');
+  const trialTable=panel.querySelector('#trialTable');
+  const sortedTrials=trialTimes.toSorted((a,b)=>b.completion_ms-a.completion_ms);
   const series=people.map(p=>codes.map(c=>p.medians[c]));
   const group=codes.map(c=>aggregate.find(a=>a.condition===c).median_ms);
   const options=document.createElement('optgroup');
@@ -27,9 +36,7 @@ export function mountChart(panel,people,aggregate){
     select.disabled=true;
     return;
   }
-  const magnitude=10**Math.floor(Math.log10(Math.max(1,max/6)));
-  const step=[1,2,5,10].map(n=>n*magnitude).find(v=>v*6>=max);
-  const limit=Math.ceil(Math.max(1,max)/step)*step;
+  const {step,limit}=timeScale(max);
   const ctx=canvas.getContext('2d');
   function text(s,x,y,size,color=ink,weight=500,align='left'){
     ctx.font=weight+' '+size+'px "DM Sans","Noto Sans Thai",Tahoma,sans-serif';
@@ -61,17 +68,67 @@ export function mountChart(panel,people,aggregate){
     });
   }
 
+  function drawTrials(W){
+    const rows=trialFilter.value?
+      sortedTrials.filter(t=>t.participant===trialFilter.value):sortedTrials;
+    const tableBody=trialTable.querySelector('tbody');
+    tableBody.replaceChildren(...rows.map(t=>{
+      const row=document.createElement('tr');
+      for(const field of [t.participant,t.trial,t.condition,t.target,value(t.completion_ms)]){
+        row.insertCell().textContent=field;
+      }
+      return row;
+    }));
+    text('เวลาค้นหาของแต่ละข้อ',20,29,25,ink,730);
+    text(value(rows.length)+' ข้อ',W-20,29,16,muted,600,'right');
+    const {step,limit}=timeScale(sortedTrials[0].completion_ms);
+    const x=ms=>242+(W-282)*ms/limit;
+    const y=i=>112+i*61;
+    for(let ms=0;ms<=limit;ms+=step){
+      line(x(ms),77,x(ms),386,grid);
+      text(value(ms),x(ms),407,15,muted,500,'center');
+    }
+    for(const [i,c] of codes.entries()){
+      line(x(0),y(i),x(limit),y(i),grid);
+      dot(26,y(i),5.5,colors[i]);
+      text(c+'   '+labels[i],40,y(i),17,ink,650);
+      const points=rows.filter(t=>t.condition===c);
+      ctx.globalAlpha=.55;
+      for(const [j,t] of points.entries()){
+        dot(x(t.completion_ms),y(i)+((j*13)%19-9)*2.3,3.5,teal);
+      }
+      ctx.globalAlpha=1;
+    }
+    text('เวลาจนเลือกปุ่มถูก (มิลลิวินาที)',(x(0)+x(limit))/2,437,16,muted,600,'center');
+    const slowest=rows[0];
+    const name=trialFilter.value||'ผู้ที่ทำครบทุกคน';
+    if(slowest){
+      text(name+'  ·  เวลาสูงสุด '+value(slowest.completion_ms)+' มิลลิวินาที  ·  '+slowest.participant+' ข้อ '+slowest.trial+' ('+slowest.condition+')',
+        20,477,16,ink,600);
+    }
+  }
   function render(){
+    const trials=select.value==='trials';
+    panel.querySelector('#medianChartCaption').hidden=trials;
+    panel.querySelector('#trialChartControls').hidden=!trials;
+    panel.querySelector('#medianTable').hidden=trials;
+    trialTable.hidden=!trials;
+    canvas.setAttribute('aria-label',trials?'เวลาค้นหารายข้อ ดูตัวเลขในตารางด้านล่าง':'เวลามัธยฐานในการค้นหาปุ่มแต่ละรูปแบบ ดูตัวเลขในตารางด้านล่าง');
     const panels=select.value==='panels', chosen=Number(select.value);
     const solo=Number.isInteger(chosen);
     const cols=Math.min(4,people.length);
-    const W=panels?1140:940, H=panels?198+Math.ceil(people.length/cols)*218:570;
+    const W=panels?1140:940, H=trials?500:panels?198+Math.ceil(people.length/cols)*218:570;
     const scale=Math.min(3,Math.floor(16000/H)||1);
     canvas.width=W*scale;canvas.height=H*scale;
     canvas.classList.toggle('panels',panels);
     ctx.scale(scale,scale);
     ctx.lineJoin='round';ctx.lineCap='round';
     ctx.fillStyle='white';ctx.fillRect(0,0,W,H);
+    if(trials){
+      drawTrials(W);
+      save.disabled=false;
+      return;
+    }
     text('เวลาค้นหาปุ่มตามรูปแบบการเน้นสี',20,29,25,ink,730);
     text('ผู้เข้าร่วม '+people.length+' คน',W-20,29,16,muted,600,'right');
     text('มัธยฐานเวลา (มิลลิวินาที)',20,69,16,muted);
@@ -132,8 +189,10 @@ export function mountChart(panel,people,aggregate){
     save.disabled=false;
   }
   select.onchange=render;
+  trialFilter.onchange=render;
   save.onclick=()=>{
-    const name=select.selectedOptions[0].textContent;
+    const name=select.value==='trials'&&trialFilter.value?
+      'เวลารายข้อ-'+trialFilter.value:select.selectedOptions[0].textContent;
     canvas.toBlob(blob=>{
       if(!blob){status.textContent='บันทึกกราฟไม่สำเร็จ';return}
       const link=document.createElement('a');
